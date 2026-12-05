@@ -163,7 +163,7 @@ func _train() -> void:
 			continue
 		# research upgrades once rich
 		for r in b.def.get("research", []):
-			if not game.has_research(team, r) and not game.research_queued(team, r) and game.can_afford(team, Defs.RESEARCH[r].cost) and game.res(team, "g") > 500:
+			if not game.research_blocked(team, r) and game.can_afford(team, Defs.RESEARCH[r].cost) and game.res(team, "g") > 500:
 				b.enqueue("research", r)
 		var options := []
 		for t in trains:

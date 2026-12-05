@@ -31,7 +31,9 @@ func setup(p_game: Game, id: String, p_team: int, pos: Vector2, done := true) ->
 	build_time = def.get("time", 30.0)
 	model = ModelFactory.build_building(def.get("model", id), Defs.TEAM_COLORS.get(team, Color.WHITE))
 	add_child(model)
-	height = {"sanctum": 9.0, "riftkeep": 10.0, "spire": 9.0, "blightspire": 9.0, "obelisk": 6.0}.get(id, 5.0)
+	height = {"sanctum": 9.0, "riftkeep": 10.0, "spire": 9.0, "blightspire": 9.0, "obelisk": 6.0,
+		"heartwood": 11.0, "thornspire": 8.5, "burrow": 5.5, "sporetower": 7.0, "monolith": 11.0,
+		"runetower": 8.0, "songhall": 6.0, "warhall": 6.5, "golemforge": 6.0}.get(id, 5.0)
 	position = Vector3(pos.x, game.ground_height(pos), pos.y)
 	rotation.y = 0.0
 	complete = done
@@ -85,8 +87,24 @@ func update(delta: float) -> void:
 		if fuse >= 1.2:
 			_detonate()
 		return
-	if not alive or not complete:
+	if not alive:
 		return
+	if not complete:
+		# Verdant groves grow on their own once seeded (tenders only speed them up)
+		if alive and game.faction_of(team) == "verdant":
+			construct(delta * 0.6)
+		return
+	# moonwell: soothing aura for allied units
+	var aura: float = def.get("heal_aura", 0.0)
+	if aura > 0.0:
+		atk_timer -= delta
+		if atk_timer <= 0.0:
+			atk_timer = 1.0
+			for u in game.query_units(p2(), 10.0):
+				if u.alive and game.allied(u.team, team) and u.hp < u.max_hp:
+					u.heal(aura)
+					if randf() < 0.3:
+						Vfx.sparks(u.position + Vector3(0, 1.4, 0), Color(0.6, 1.0, 0.8), 3)
 	# aether siphon
 	var rate: float = def.get("aether", 0.0)
 	if rate > 0.0:
@@ -179,6 +197,8 @@ func _on_damaged(_dmg: float, src: Entity, _crit: bool) -> void:
 
 
 func take_damage(amount: float, src: Entity, crit := false) -> float:
+	if src and is_instance_valid(src) and src is Unit:
+		amount *= float(src.def.get("siege", 1.0))
 	if def_id == "unstable":
 		if fuse < 0.0:
 			_on_damaged(amount, src, crit)

@@ -37,6 +37,19 @@ const GLOW_CYAN := Color(0.35, 0.95, 1.0, 0.25)
 const GLOW_RED := Color(1.0, 0.25, 0.2, 0.3)
 const GLOW_GOLD := Color(1.0, 0.85, 0.4, 0.4)
 const GLOW_PURPLE := Color(0.8, 0.4, 1.0, 0.25)
+const GLOW_GREEN := Color(0.45, 1.0, 0.6, 0.25)
+const GLOW_TOXIC := Color(0.7, 1.0, 0.25, 0.25)
+const GLOW_EMBER := Color(1.0, 0.55, 0.15, 0.25)
+const BARK := Color(0.40, 0.29, 0.22)
+const BARK_DK := Color(0.26, 0.19, 0.15)
+const MOSS := Color(0.36, 0.56, 0.26)
+const LEAF := Color(0.32, 0.62, 0.3)
+const ELF_SKIN := Color(0.98, 0.88, 0.80)
+const GOB_SKIN := Color(0.52, 0.70, 0.36)
+const DWARF_SKIN := Color(0.95, 0.76, 0.62)
+const RUSTY := Color(0.55, 0.42, 0.34)
+const BRONZE := Color(0.78, 0.56, 0.32)
+const GRANITE := Color(0.46, 0.43, 0.42)
 
 
 static func init() -> void:
@@ -65,7 +78,7 @@ static func init() -> void:
 	toon_mat_grass.set_shader_parameter("wind", 1.0)
 	toon_mat_grass.set_shader_parameter("rim_strength", 0.12)
 	var cshader: Shader = load("res://shaders/crystal.gdshader")
-	for k in ["cyan", "red", "unstable", "gold", "ice", "ember"]:
+	for k in ["cyan", "red", "unstable", "gold", "ice", "ember", "verdant", "toxic"]:
 		var m := ShaderMaterial.new()
 		m.shader = cshader
 		match k:
@@ -86,6 +99,12 @@ static func init() -> void:
 			"ember":
 				m.set_shader_parameter("base_color", Color(1.0, 0.4, 0.08))
 				m.set_shader_parameter("core_color", Color(1.0, 0.85, 0.4))
+			"verdant":
+				m.set_shader_parameter("base_color", Color(0.3, 0.95, 0.55))
+				m.set_shader_parameter("core_color", Color(0.85, 1.0, 0.85))
+			"toxic":
+				m.set_shader_parameter("base_color", Color(0.65, 1.0, 0.2))
+				m.set_shader_parameter("core_color", Color(1.0, 0.6, 0.95))
 		m.next_pass = outline_mat
 		crystal_mats[k] = m
 
@@ -139,6 +158,43 @@ static func biped_spec(model: String, team_col: Color) -> Dictionary:
 			s.merge({"armor": OBSIDIAN, "armor_dk": OBSIDIAN_HI, "trim": BLOOD, "skin": Color(0.5, 0.15, 0.2), "helm": "horns", "weapon": "club", "cape": false, "scale": 1.75, "bulk": 1.5, "eye": GLOW_RED}, true)
 		"hero_vharok":
 			s.merge({"armor": OBSIDIAN, "armor_dk": OBSIDIAN_HI, "trim": Color(0.9, 0.3, 0.2), "skin": Color(0.55, 0.15, 0.2), "helm": "horned_helm", "weapon": "greatsword", "scale": 1.5, "bulk": 1.2, "crystal": "red", "eye": GLOW_RED}, true)
+		# ---- Verdant Choir: elves in leaf-silk and living wood
+		"elf_worker":
+			s.merge({"armor": Color(0.72, 0.8, 0.62), "armor_dk": Color(0.46, 0.56, 0.4), "trim": Color(0.82, 0.74, 0.5), "skin": ELF_SKIN, "helm": "elf", "hair": Color(0.92, 0.86, 0.6), "weapon": "sickle", "cape": false, "robe": true, "scale": 1.02, "bulk": 0.85, "crystal": "verdant"}, true)
+		"elf_blade":
+			s.merge({"armor": Color(0.42, 0.62, 0.46), "armor_dk": Color(0.26, 0.4, 0.32), "trim": Color(0.86, 0.8, 0.56), "skin": ELF_SKIN, "helm": "elf", "hair": Color(0.88, 0.92, 0.8), "weapon": "sword", "offhand": "dagger", "bulk": 0.85, "crystal": "verdant"}, true)
+		"elf_archer":
+			s.merge({"armor": Color(0.5, 0.6, 0.38), "armor_dk": Color(0.32, 0.4, 0.26), "trim": Color(0.8, 0.7, 0.45), "skin": ELF_SKIN, "helm": "elf_hood", "hair": Color(0.95, 0.8, 0.5), "weapon": "none", "offhand": "bow", "bulk": 0.82, "crystal": "verdant"}, true)
+		"elf_mage":
+			s.merge({"armor": Color(0.62, 0.56, 0.86), "armor_dk": Color(0.38, 0.34, 0.6), "trim": Color(0.86, 0.84, 0.96), "skin": ELF_SKIN, "helm": "elf", "hair": Color(0.8, 0.74, 0.95), "weapon": "staff", "robe": true, "bulk": 0.82, "crystal": "verdant"}, true)
+		"hero_ilyrael":
+			s.merge({"armor": Color(0.86, 0.92, 0.84), "armor_dk": Color(0.4, 0.6, 0.5), "trim": Color(0.86, 0.9, 0.7), "skin": ELF_SKIN, "helm": "elf_hair", "hair": Color(0.78, 0.92, 0.86), "weapon": "crystal_sword", "scale": 1.36, "bulk": 0.92, "crystal": "verdant", "eye": GLOW_GREEN}, true)
+		"treant":
+			s.merge({"armor": BARK, "armor_dk": BARK_DK, "trim": MOSS, "skin": BARK, "cloth": MOSS, "helm": "treant", "weapon": "branch", "cape": false, "scale": 2.15, "bulk": 1.55, "crystal": "verdant", "eye": GLOW_GREEN}, true)
+		# ---- Mirefang Clans: goblins in scavenged leather and patched plate
+		"goblin_worker":
+			s.merge({"armor": Color(0.55, 0.44, 0.32), "armor_dk": Color(0.38, 0.3, 0.22), "trim": RUSTY, "skin": GOB_SKIN, "helm": "goblin", "weapon": "pick", "cape": false, "scale": 0.86, "bulk": 0.88, "crystal": "toxic", "eye": Color(0.95, 0.75, 0.2)}, true)
+		"goblin_cutthroat":
+			s.merge({"armor": Color(0.36, 0.32, 0.3), "armor_dk": Color(0.24, 0.2, 0.2), "trim": RUSTY, "skin": GOB_SKIN, "helm": "goblin_hood", "weapon": "dagger", "offhand": "dagger", "cape": false, "scale": 0.9, "bulk": 0.86, "crystal": "toxic", "eye": Color(1.0, 0.8, 0.2, 0.4)}, true)
+		"goblin_bomber":
+			s.merge({"armor": Color(0.6, 0.46, 0.3), "armor_dk": Color(0.4, 0.3, 0.2), "trim": BRONZE, "skin": GOB_SKIN, "helm": "goblin_goggles", "weapon": "flask", "offhand": "none", "cape": false, "scale": 0.88, "bulk": 0.9, "crystal": "toxic", "hair": Color(0.36, 0.28, 0.24)}, true)
+		"goblin_shaman":
+			s.merge({"armor": Color(0.46, 0.36, 0.5), "armor_dk": Color(0.3, 0.24, 0.34), "trim": Color(0.8, 0.78, 0.66), "skin": GOB_SKIN, "helm": "goblin_shroom", "weapon": "staff", "robe": true, "cape": false, "scale": 0.9, "bulk": 0.9, "crystal": "toxic"}, true)
+		"hero_grizzleguts":
+			s.merge({"armor": Color(0.58, 0.46, 0.34), "armor_dk": RUSTY, "trim": BRONZE, "skin": GOB_SKIN, "helm": "goblin_goggles", "weapon": "flask", "offhand": "flask", "scale": 1.12, "bulk": 1.05, "crystal": "toxic", "hair": Color(0.4, 0.3, 0.26)}, true)
+		# ---- Runeforged Holds: dwarves in bronze-trimmed plate and rune-stone
+		"dwarf_worker":
+			s.merge({"armor": Color(0.6, 0.48, 0.38), "armor_dk": Color(0.4, 0.32, 0.26), "trim": BRONZE, "skin": DWARF_SKIN, "helm": "dwarf_cap", "hair": Color(0.7, 0.4, 0.22), "weapon": "pick", "cape": false, "scale": 0.92, "bulk": 1.3, "crystal": "ember"}, true)
+		"dwarf_shield":
+			s.merge({"armor": Color(0.66, 0.64, 0.62), "armor_dk": Color(0.44, 0.42, 0.42), "trim": BRONZE, "skin": DWARF_SKIN, "helm": "dwarf", "hair": Color(0.82, 0.5, 0.26), "weapon": "axe", "offhand": "rune_shield", "scale": 0.96, "bulk": 1.4, "crystal": "ember", "eye": GLOW_EMBER}, true)
+		"dwarf_axe":
+			s.merge({"armor": Color(0.62, 0.5, 0.42), "armor_dk": Color(0.42, 0.32, 0.28), "trim": BRONZE, "skin": DWARF_SKIN, "helm": "dwarf_horned", "hair": Color(0.9, 0.86, 0.8), "weapon": "axe", "cape": false, "scale": 0.96, "bulk": 1.36, "crystal": "ember"}, true)
+		"dwarf_geomancer":
+			s.merge({"armor": Color(0.56, 0.34, 0.24), "armor_dk": Color(0.36, 0.22, 0.16), "trim": BRONZE, "skin": DWARF_SKIN, "helm": "dwarf_cap", "hair": Color(0.92, 0.9, 0.86), "weapon": "staff", "robe": true, "cape": false, "scale": 0.94, "bulk": 1.3, "crystal": "ember"}, true)
+		"hero_brunhild":
+			s.merge({"armor": Color(0.72, 0.68, 0.64), "armor_dk": Color(0.48, 0.44, 0.42), "trim": BRONZE, "skin": DWARF_SKIN, "helm": "dwarf_braids", "hair": Color(0.85, 0.36, 0.2), "weapon": "hammer", "offhand": "rune_shield", "scale": 1.18, "bulk": 1.42, "crystal": "ember", "eye": GLOW_EMBER}, true)
+		"golem":
+			s.merge({"armor": GRANITE, "armor_dk": STONE_DK, "trim": BRONZE, "skin": GRANITE, "cloth": Color(0.5, 0.3, 0.2), "helm": "golem", "weapon": "none", "cape": false, "scale": 2.0, "bulk": 1.75, "crystal": "ember", "eye": GLOW_EMBER}, true)
 		"guardian":
 			s.merge({"armor": Color(0.55, 0.58, 0.52), "armor_dk": Color(0.38, 0.42, 0.36), "trim": Color(0.7, 0.4, 0.9), "skin": Color(0.5, 0.52, 0.48), "cloth": Color(0.4, 0.2, 0.5), "helm": "oni", "weapon": "pillar", "cape": true, "scale": 3.2, "bulk": 1.6, "crystal": "unstable", "eye": GLOW_PURPLE}, true)
 	return s
@@ -228,8 +284,8 @@ static func cape_mesh(key: String, width: float, length: float, C: Color, T: Col
 static func build_unit(model: String, team_col: Color) -> UnitRig:
 	init()
 	match model:
-		"stalker", "stag", "tortoise":
-			return _build_quad(model)
+		"stalker", "stag", "tortoise", "wartoad":
+			return _build_quad(model, team_col)
 	return _build_biped(model, team_col)
 
 
@@ -246,10 +302,10 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 	var T: Color = s.trim
 	var C: Color = s.cloth
 	var cr: String = s.crystal
-	var glow := GLOW_CYAN if cr == "cyan" else (GLOW_RED if cr == "red" else GLOW_PURPLE)
+	var glow: Color = {"cyan": GLOW_CYAN, "red": GLOW_RED, "verdant": GLOW_GREEN, "toxic": GLOW_TOXIC, "ember": GLOW_EMBER}.get(cr, GLOW_PURPLE)
 	var MB := MeshBuilder
 	MB.scope_mats = {C: MB.M_CLOTH, C.darkened(0.2): MB.M_CLOTH, T: MB.M_METAL}
-	if not s.robe and s.helm in ["knight", "crest", "horned_helm", "hair", "oni"]:
+	if not s.robe and s.helm in ["knight", "crest", "horned_helm", "hair", "oni", "dwarf", "dwarf_horned", "dwarf_braids", "elf_hair"]:
 		MB.scope_mats[A] = MB.M_METAL
 		MB.scope_mats[AD] = MB.M_METAL
 		MB.scope_mats[A.lightened(0.15)] = MB.M_METAL
@@ -343,6 +399,119 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 			for sx in [-1.0, 1.0]:
 				hb.cyl(Vector3(0.1, 0.32, 0.1), Vector3(sx * 0.2, hy + 0.2, 0.02), Color(0.9, 0.85, 0.75), 0.0, Vector3(0, 0, sx * -0.7))
 				hb.cyl(Vector3(0.07, 0.2, 0.07), Vector3(sx * 0.33, hy + 0.36, 0.02), Color(0.9, 0.85, 0.75), 0.0, Vector3(0.3, 0, sx * -0.1))
+		"elf", "elf_hood", "elf_hair":
+			var H: Color = s.hair
+			for sx in [-1.0, 1.0]:   # long swept elf ears
+				hb.prism(Vector3(0.05, 0.26, 0.09), Vector3(sx * 0.19, hy + 0.06, 0.02), s.skin, Vector3(0.2, 0, sx * -1.05))
+			hb.sph(Vector3(0.06, 0.075, 0.03), Vector3(-0.065, hy, -0.137), s.eye if s.helm == "elf_hair" else Color(0.2, 0.45, 0.35))
+			hb.sph(Vector3(0.06, 0.075, 0.03), Vector3(0.065, hy, -0.137), s.eye if s.helm == "elf_hair" else Color(0.2, 0.45, 0.35))
+			if s.helm == "elf_hood":
+				hb.sph(Vector3(0.37, 0.38, 0.38), Vector3(0, hy + 0.05, 0.04), AD)
+				hb.prism(Vector3(0.3, 0.3, 0.1), Vector3(0, hy + 0.28, 0.12), AD, Vector3(-0.5, 0, 0))
+				hb.prism(Vector3(0.26, 0.1, 0.06), Vector3(0, hy + 0.13, -0.15), H, Vector3(PI, 0, 0))
+			else:
+				hb.sph(Vector3(0.35, 0.33, 0.36), Vector3(0, hy + 0.06, 0.03), H)
+				hb.prism(Vector3(0.3, 0.12, 0.07), Vector3(0, hy + 0.12, -0.14), H, Vector3(PI, 0, 0))
+				var hl := 0.55 if s.helm == "elf_hair" else 0.38
+				hb.sph(Vector3(0.28, hl, 0.16), Vector3(0, hy - hl * 0.3, 0.15), H, Vector3(0.18, 0, 0))
+				for sx in [-1.0, 1.0]:
+					hb.sph(Vector3(0.1, hl * 0.75, 0.1), Vector3(sx * 0.15, hy - hl * 0.2, -0.04), H)
+				# leaf circlet
+				hb.torus(Vector3(0.35, 0.04, 0.35), Vector3(0, hy + 0.1, 0.0), T, 0.85)
+				for k in 5:
+					var a := -0.9 + k * 0.45
+					hb.sph(Vector3(0.05, 0.02, 0.1), Vector3(sin(a) * 0.18, hy + 0.13, -cos(a) * 0.17), LEAF, Vector3(0.6, a, 0), 6, 3)
+				if s.helm == "elf_hair":
+					hb.sph(Vector3(0.06, 0.06, 0.04), Vector3(0, hy + 0.14, -0.175), glow)
+		"treant":
+			# bark head grown into the shoulders, glowing hollows, crown of leaves and twigs
+			hb.sph(Vector3(0.44, 0.5, 0.42), Vector3(0, hy + 0.04, 0), BARK)
+			hb.box(Vector3(0.32, 0.05, 0.05), Vector3(0, hy + 0.1, -0.2), BARK_DK, Vector3(0, 0, 0.1))
+			hb.sph(Vector3(0.08, 0.06, 0.03), Vector3(-0.09, hy + 0.03, -0.2), s.eye)
+			hb.sph(Vector3(0.08, 0.06, 0.03), Vector3(0.09, hy + 0.03, -0.2), s.eye)
+			hb.box(Vector3(0.16, 0.04, 0.03), Vector3(0, hy - 0.12, -0.2), INK)
+			hb.mat = MeshBuilder.M_LEAF
+			for k in 7:
+				var a := k * TAU / 7.0
+				hb.sph(Vector3(0.3, 0.24, 0.3), Vector3(cos(a) * 0.2, hy + 0.32 + (k % 2) * 0.08, sin(a) * 0.2 + 0.04), LEAF.lightened((k % 3) * 0.06), Vector3.ZERO, 10, 6)
+			hb.sph(Vector3(0.34, 0.3, 0.34), Vector3(0, hy + 0.46, 0.03), LEAF.lightened(0.08), Vector3.ZERO, 10, 6)
+			hb.mat = -1
+			for sx in [-1.0, 1.0]:
+				hb.cyl(Vector3(0.05, 0.36, 0.05), Vector3(sx * 0.2, hy + 0.42, 0.0), BARK_DK, 0.3, Vector3(0, 0, sx * -0.6))
+			tb.mat = MeshBuilder.M_LEAF
+			for sx in [-1.0, 1.0]:
+				tb.sph(Vector3(0.3, 0.16, 0.3), Vector3(sx * 0.33 * bulk, 0.7, 0.02), MOSS)
+			tb.mat = -1
+			tb.sph(Vector3(0.18, 0.2, 0.1), Vector3(0, 0.4, -0.22), GLOW_GREEN)
+		"golem":
+			hb.box(Vector3(0.4, 0.34, 0.38), Vector3(0, hy + 0.0, 0), GRANITE, Vector3(0, 0, 0.05))
+			hb.box(Vector3(0.44, 0.08, 0.4), Vector3(0, hy + 0.1, -0.01), STONE_DK)
+			hb.box(Vector3(0.09, 0.05, 0.03), Vector3(-0.09, hy + 0.02, -0.2), s.eye)
+			hb.box(Vector3(0.09, 0.05, 0.03), Vector3(0.09, hy + 0.02, -0.2), s.eye)
+			hb.box(Vector3(0.05, 0.16, 0.03), Vector3(0, hy - 0.07, -0.2), GLOW_EMBER)
+			tb.box(Vector3(0.66 * bulk, 0.5, 0.5), Vector3(0, 0.4, 0), GRANITE, Vector3(0, 0, 0.04))
+			tb.box(Vector3(0.18, 0.18, 0.05), Vector3(0, 0.42, -0.26), GLOW_EMBER, Vector3(0, 0, PI / 4))
+			for sx in [-1.0, 1.0]:
+				tb.box(Vector3(0.34, 0.3, 0.38), Vector3(sx * 0.4 * bulk, 0.62, 0), STONE_DK, Vector3(0.1, 0.3, sx * -0.2))
+				tb.crystal(0.3, 0.07, Vector3(sx * 0.42 * bulk, 0.8, 0.05), Vector3(0, 0, sx * -0.4))
+		"goblin", "goblin_hood", "goblin_goggles", "goblin_shroom":
+			for sx in [-1.0, 1.0]:   # big flappy ears
+				hb.prism(Vector3(0.06, 0.34, 0.16), Vector3(sx * 0.24, hy + 0.05, 0.02), s.skin, Vector3(0.0, 0, sx * -1.35))
+				hb.prism(Vector3(0.03, 0.22, 0.09), Vector3(sx * 0.25, hy + 0.05, 0.0), Color(0.86, 0.6, 0.55), Vector3(0.0, 0, sx * -1.35))
+			hb.cyl(Vector3(0.08, 0.16, 0.08), Vector3(0, hy - 0.04, -0.18), s.skin.darkened(0.05), 0.4, Vector3(-1.3, 0, 0))   # long nose
+			hb.sph(Vector3(0.075, 0.085, 0.03), Vector3(-0.08, hy + 0.04, -0.14), Color(1.0, 0.95, 0.6))
+			hb.sph(Vector3(0.075, 0.085, 0.03), Vector3(0.08, hy + 0.04, -0.14), Color(1.0, 0.95, 0.6))
+			hb.sph(Vector3(0.035, 0.045, 0.02), Vector3(-0.08, hy + 0.04, -0.158), INK)
+			hb.sph(Vector3(0.035, 0.045, 0.02), Vector3(0.08, hy + 0.04, -0.158), INK)
+			hb.box(Vector3(0.16, 0.025, 0.03), Vector3(0, hy - 0.13, -0.13), INK)
+			for sx in [-1.0, 1.0]:
+				hb.prism(Vector3(0.025, 0.045, 0.02), Vector3(sx * 0.05, hy - 0.11, -0.145), WHITE)
+			match s.helm:
+				"goblin_hood":
+					hb.sph(Vector3(0.36, 0.34, 0.36), Vector3(0, hy + 0.08, 0.05), AD)
+					hb.box(Vector3(0.3, 0.08, 0.04), Vector3(0, hy - 0.08, -0.16), A)   # face wrap
+				"goblin_goggles":
+					hb.torus(Vector3(0.12, 0.06, 0.12), Vector3(-0.08, hy + 0.04, -0.14), BRONZE, 0.6, Vector3(PI / 2, 0, 0))
+					hb.torus(Vector3(0.12, 0.06, 0.12), Vector3(0.08, hy + 0.04, -0.14), BRONZE, 0.6, Vector3(PI / 2, 0, 0))
+					hb.box(Vector3(0.36, 0.04, 0.3), Vector3(0, hy + 0.05, 0.02), LEATHER)
+					hb.sph(Vector3(0.08, 0.12, 0.3), Vector3(0, hy + 0.2, 0.04), s.hair)   # scruffy crest
+				"goblin_shroom":
+					hb.hemi(Vector3(0.62, 0.3, 0.62), Vector3(0, hy + 0.12, 0.02), Color(0.78, 0.26, 0.3))
+					for k in 5:
+						var a := k * TAU / 5.0
+						hb.sph(Vector3(0.07, 0.04, 0.07), Vector3(cos(a) * 0.18, hy + 0.25, sin(a) * 0.18), WHITE, Vector3.ZERO, 6, 3)
+				_:
+					hb.box(Vector3(0.2, 0.06, 0.14), Vector3(0, hy + 0.15, 0.02), LEATHER)
+		"dwarf", "dwarf_horned", "dwarf_cap", "dwarf_braids":
+			var H: Color = s.hair
+			hb.sph(Vector3(0.05, 0.05, 0.03), Vector3(-0.07, hy + 0.0, -0.14), INK)
+			hb.sph(Vector3(0.05, 0.05, 0.03), Vector3(0.07, hy + 0.0, -0.14), INK)
+			hb.sph(Vector3(0.09, 0.08, 0.08), Vector3(0, hy - 0.04, -0.15), s.skin.darkened(0.06))   # nose
+			if s.helm == "dwarf_braids":
+				hb.sph(Vector3(0.35, 0.33, 0.36), Vector3(0, hy + 0.06, 0.03), H)
+				hb.torus(Vector3(0.34, 0.05, 0.34), Vector3(0, hy + 0.09, 0), T, 0.82)
+				hb.box(Vector3(0.06, 0.05, 0.03), Vector3(0, hy + 0.1, -0.17), glow)
+				for sx in [-1.0, 1.0]:
+					for k in 4:
+						hb.sph(Vector3(0.09, 0.1, 0.09), Vector3(sx * 0.15, hy - 0.08 - k * 0.09, 0.06), H)
+					hb.cyl(Vector3(0.07, 0.04, 0.07), Vector3(sx * 0.15, hy - 0.45, 0.06), T)
+			else:
+				# great beard
+				hb.sph(Vector3(0.32, 0.36, 0.2), Vector3(0, hy - 0.16, -0.08), H)
+				hb.prism(Vector3(0.22, 0.26, 0.12), Vector3(0, hy - 0.38, -0.1), H, Vector3(PI, 0, 0))
+				hb.cyl(Vector3(0.06, 0.05, 0.06), Vector3(0, hy - 0.46, -0.1), T)
+				hb.box(Vector3(0.22, 0.04, 0.05), Vector3(0, hy - 0.06, -0.17), H.lightened(0.1))   # moustache
+				if s.helm == "dwarf_cap":
+					hb.sph(Vector3(0.34, 0.24, 0.34), Vector3(0, hy + 0.1, 0.01), AD)
+					hb.cyl(Vector3(0.37, 0.05, 0.37), Vector3(0, hy + 0.06, 0.01), T)
+				else:
+					hb.hemi(Vector3(0.38, 0.32, 0.38), Vector3(0, hy + 0.04, 0.01), A)
+					hb.cyl(Vector3(0.4, 0.06, 0.4), Vector3(0, hy + 0.05, 0.01), T)
+					hb.box(Vector3(0.05, 0.18, 0.06), Vector3(0, hy - 0.03, -0.18), A)   # nasal guard
+					hb.box(Vector3(0.05, 0.2, 0.34), Vector3(0, hy + 0.2, 0.02), T)
+					if s.helm == "dwarf_horned":
+						for sx in [-1.0, 1.0]:
+							hb.cyl(Vector3(0.08, 0.28, 0.08), Vector3(sx * 0.24, hy + 0.17, 0.0), CREAM, 0.0, Vector3(0, 0, sx * -0.9))
 		"oni":
 			hb.sph(Vector3(0.42, 0.4, 0.4), Vector3(0, hy + 0.02, 0.0), A)
 			hb.box(Vector3(0.34, 0.08, 0.06), Vector3(0, hy - 0.1, -0.18), INK)
@@ -448,6 +617,39 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 					ab.torus(Vector3(0.18, 0.18, 0.18), Vector3(0, -0.6, -1.12), T, 0.6)
 					ab.crystal(0.3, 0.07, Vector3(0, -0.6, -1.0), Vector3(-PI / 2, 0, 0))
 					tip = Vector3(0, -0.6, -1.22)
+				"sickle":
+					ab.cyl(Vector3(0.045, 0.4, 0.045), Vector3(0, -0.6, -0.12), WOOD, 1.0, Vector3(PI / 2, 0, 0))
+					for k in 4:   # curved crescent blade built from short segments
+						var a := 0.3 + k * 0.45
+						ab.box(Vector3(0.025, 0.06, 0.16), Vector3(0, -0.6 + sin(a) * 0.2, -0.32 - cos(a) * 0.2 + 0.2), STEEL.lightened(0.15), Vector3(-a, 0, 0))
+					tip = Vector3(0, -0.4, -0.4)
+				"dagger":
+					ab.box(Vector3(0.05, 0.05, 0.14), Vector3(0, -0.6, 0.0), LEATHER)
+					ab.box(Vector3(0.16, 0.04, 0.05), Vector3(0, -0.6, -0.08), T)
+					ab.prism(Vector3(0.07, 0.42, 0.02), Vector3(0, -0.6, -0.3), STEEL.lightened(0.15), Vector3(-PI / 2, 0, 0))
+					tip = Vector3(0, -0.6, -0.5)
+				"flask":
+					ab.sph(Vector3(0.2, 0.22, 0.2), Vector3(0, -0.66, -0.06), Color(0.4, 0.7, 0.32))
+					ab.sph(Vector3(0.13, 0.13, 0.13), Vector3(0, -0.67, -0.06), GLOW_TOXIC)
+					ab.cyl(Vector3(0.07, 0.1, 0.07), Vector3(0, -0.53, -0.06), WOOD)
+					tip = Vector3(0, -0.66, -0.1)
+				"hammer":
+					ab.cyl(Vector3(0.06, 1.0, 0.06), Vector3(0, -0.6, -0.3), WOOD_DK, 1.0, Vector3(PI / 2, 0, 0))
+					ab.box(Vector3(0.24, 0.24, 0.42), Vector3(0, -0.6, -0.82), STONE_DK, Vector3(0, 0, 0))
+					ab.box(Vector3(0.26, 0.05, 0.44), Vector3(0, -0.6, -0.82), T)
+					ab.box(Vector3(0.05, 0.12, 0.2), Vector3(0.13, -0.6, -0.82), glow)
+					ab.box(Vector3(0.05, 0.12, 0.2), Vector3(-0.13, -0.6, -0.82), glow)
+					tip = Vector3(0, -0.6, -0.95)
+				"branch":
+					ab.cyl(Vector3(0.14, 1.0, 0.14), Vector3(0, -0.6, -0.42), BARK, 1.8, Vector3(-PI / 2, 0, 0), 7)
+					ab.cyl(Vector3(0.05, 0.34, 0.05), Vector3(0.08, -0.5, -0.62), BARK_DK, 0.3, Vector3(-PI / 2 + 0.6, 0, -0.5))
+					ab.mat = MeshBuilder.M_LEAF
+					ab.sph(Vector3(0.24, 0.18, 0.24), Vector3(0.12, -0.42, -0.78), LEAF)
+					ab.mat = -1
+					tip = Vector3(0, -0.6, -0.92)
+				"none":
+					if s.helm == "golem" or s.helm == "treant":
+						ab.box(Vector3(0.24, 0.22, 0.26), Vector3(0, -0.66, 0), s.armor_dk if s.helm == "golem" else BARK_DK)
 				"pick":
 					ab.cyl(Vector3(0.05, 0.7, 0.05), Vector3(0, -0.6, -0.25), WOOD, 1.0, Vector3(PI / 2, 0, 0))
 					ab.cyl(Vector3(0.06, 0.5, 0.06), Vector3(0, -0.6, -0.58), STEEL_DK, 0.2, Vector3(0, 0, 0))
@@ -468,6 +670,19 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 					ab.cyl(Vector3(0.6, 0.07, 0.6), Vector3(-0.05, -0.55, -0.18), OBSIDIAN, 1.0, Vector3(PI / 2, 0, 0), 6)
 					ab.cyl(Vector3(0.12, 0.28, 0.12), Vector3(-0.05, -0.55, -0.33), Color(0.85, 0.8, 0.7), 0.0, Vector3(-PI / 2, 0, 0))
 					ab.box(Vector3(0.45, 0.05, 0.02), Vector3(-0.05, -0.55, -0.22), GLOW_RED)
+				"dagger":
+					ab.box(Vector3(0.05, 0.05, 0.14), Vector3(0, -0.6, 0.0), LEATHER)
+					ab.prism(Vector3(0.07, 0.36, 0.02), Vector3(0, -0.6, -0.24), STEEL.lightened(0.15), Vector3(-PI / 2, 0, 0))
+				"flask":
+					ab.sph(Vector3(0.18, 0.2, 0.18), Vector3(0, -0.66, -0.06), Color(0.66, 0.42, 0.7))
+					ab.sph(Vector3(0.11, 0.11, 0.11), Vector3(0, -0.67, -0.06), GLOW_PURPLE)
+					ab.cyl(Vector3(0.06, 0.1, 0.06), Vector3(0, -0.53, -0.06), WOOD)
+				"rune_shield":
+					ab.cyl(Vector3(0.58, 0.08, 0.58), Vector3(-0.05, -0.55, -0.18), STONE_DK, 1.0, Vector3(PI / 2, 0, 0), 8)
+					ab.torus(Vector3(0.6, 0.08, 0.6), Vector3(-0.05, -0.55, -0.2), T, 0.84, Vector3(PI / 2, 0, 0))
+					ab.box(Vector3(0.05, 0.3, 0.02), Vector3(-0.05, -0.55, -0.235), glow)
+					ab.box(Vector3(0.2, 0.05, 0.02), Vector3(-0.05, -0.48, -0.235), glow, Vector3(0, 0, 0.5))
+					ab.box(Vector3(0.2, 0.05, 0.02), Vector3(-0.05, -0.62, -0.235), glow, Vector3(0, 0, -0.5))
 				"bow":
 					# limbs run along forearm z so the bow stands vertical when the arm is raised to aim
 					ab.box(Vector3(0.05, 0.05, 0.6), Vector3(0, -0.53, -0.3), WOOD_DK, Vector3(0.2, 0, 0))
@@ -546,7 +761,7 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 	return rig
 
 
-static func _build_quad(model: String) -> UnitRig:
+static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 	var rig := UnitRig.new()
 	rig.kind = "quad"
 	var body_col: Color
@@ -562,6 +777,8 @@ static func _build_quad(model: String) -> UnitRig:
 			body_col = Color(0.24, 0.2, 0.32); dk = Color(0.12, 0.1, 0.18); len = 1.5; hgt = 0.75; leg_len = 0.7; width = 0.5
 		"tortoise":
 			body_col = Color(0.42, 0.5, 0.36); dk = Color(0.48, 0.46, 0.44); len = 1.9; hgt = 0.7; leg_len = 0.55; width = 1.3
+		"wartoad":
+			body_col = Color(0.46, 0.6, 0.3); dk = Color(0.9, 0.84, 0.6); len = 1.6; hgt = 0.8; leg_len = 0.65; width = 1.0
 	rig.hips_base = hgt
 	rig.hips = Node3D.new()
 	rig.hips.position.y = hgt
@@ -576,13 +793,42 @@ static func _build_quad(model: String) -> UnitRig:
 				var a := i * TAU / 7.0
 				bb.crystal(0.6 + (i % 3) * 0.2, 0.12, Vector3(cos(a) * 0.5, 0.35, sin(a) * 0.55), Vector3(sin(a) * 0.4, 0, -cos(a) * 0.4))
 			bb.crystal(1.0, 0.16, Vector3(0, 0.5, 0))
+		"wartoad":
+			# squat warty toad with a saddle, banner pole and a goblin rider
+			bb.sph(Vector3(1.75, 1.05, 1.8), Vector3(0, 0.05, 0.05), body_col)
+			bb.sph(Vector3(1.4, 0.6, 1.5), Vector3(0, -0.25, -0.05), dk)
+			var rnd := RandomNumberGenerator.new()
+			rnd.seed = 7
+			for i in 14:
+				var a := rnd.randf() * TAU
+				bb.sph(Vector3(0.12, 0.08, 0.12), Vector3(cos(a) * 0.62, 0.35 + rnd.randf() * 0.12, sin(a) * 0.7), body_col.darkened(0.25), Vector3.ZERO, 6, 3)
+			for k in 3:
+				bb.sph(Vector3(0.2, 0.08, 0.2), Vector3(-0.3 + k * 0.3, 0.42, 0.45), Color(0.85, 0.45, 0.2), Vector3.ZERO, 6, 3)
+			MeshBuilder.scope_mats = {team_col: MeshBuilder.M_CLOTH}
+			bb.box(Vector3(0.9, 0.12, 0.8), Vector3(0, 0.55, 0.05), LEATHER)
+			bb.box(Vector3(1.0, 0.04, 0.3), Vector3(0, 0.5, 0.05), team_col, Vector3(0, 0, 0))
+			bb.box(Vector3(0.7, 0.3, 0.06), Vector3(0, 0.66, 0.42), WOOD_DK)
+			# rider
+			bb.cyl(Vector3(0.36, 0.42, 0.3), Vector3(0, 0.88, 0.05), Color(0.38, 0.32, 0.3))
+			bb.box(Vector3(0.4, 0.08, 0.32), Vector3(0, 0.72, 0.05), RUSTY)
+			bb.sph(Vector3(0.3, 0.3, 0.3), Vector3(0, 1.22, 0.02), GOB_SKIN)
+			for sx in [-1.0, 1.0]:
+				bb.prism(Vector3(0.05, 0.3, 0.13), Vector3(sx * 0.2, 1.25, 0.03), GOB_SKIN, Vector3(0, 0, sx * -1.35))
+				bb.sph(Vector3(0.06, 0.07, 0.03), Vector3(sx * 0.07, 1.25, -0.13), Color(1.0, 0.85, 0.3))
+				bb.cyl(Vector3(0.1, 0.32, 0.1), Vector3(sx * 0.22, 0.9, -0.12), GOB_SKIN, 1.0, Vector3(-0.9, 0, 0))
+			bb.cyl(Vector3(0.07, 0.14, 0.07), Vector3(0, 1.2, -0.16), GOB_SKIN, 0.4, Vector3(-1.3, 0, 0))
+			bb.sph(Vector3(0.32, 0.12, 0.32), Vector3(0, 1.36, 0.02), RUSTY)
+			bb.cyl(Vector3(0.05, 1.5, 0.05), Vector3(0.28, 1.25, 0.3), WOOD_DK)
+			bb.box(Vector3(0.04, 0.5, 0.42), Vector3(0.28, 1.72, 0.52), team_col)
+			bb.prism(Vector3(0.05, 0.16, 0.12), Vector3(0.28, 2.06, 0.3), BRONZE)
+			MeshBuilder.scope_mats = {}
 		_:
 			bb.sph(Vector3(width * 1.5, hgt * 0.65, len), Vector3(0, 0, 0), body_col)
 			bb.sph(Vector3(width * 1.2, hgt * 0.45, len * 0.7), Vector3(0, -0.12, 0.05), dk if model == "stag" else body_col)
 			if model == "stalker":
 				for i in 4:
 					bb.prism(Vector3(0.08, 0.25, 0.15), Vector3(0, 0.3, -0.4 + i * 0.25), Color(0.5, 0.3, 0.8, 0.4))
-	var body := mi(_bake(model + "_body", bb, crystal))
+	var body := mi(_bake(model + "_body" + (str(team_col) if model == "wartoad" else ""), bb, crystal))
 	rig.hips.add_child(body)
 	rig.meshes.append(body)
 	# head
@@ -603,19 +849,29 @@ static func _build_quad(model: String) -> UnitRig:
 			hb.sph(Vector3(0.08, 0.06, 0.04), Vector3(0.1, 0.1, -0.48), GLOW_PURPLE)
 			hb.prism(Vector3(0.12, 0.2, 0.06), Vector3(-0.13, 0.28, -0.2), body_col)
 			hb.prism(Vector3(0.12, 0.2, 0.06), Vector3(0.13, 0.28, -0.2), body_col)
+		"wartoad":
+			hb.sph(Vector3(1.2, 0.55, 0.8), Vector3(0, 0.02, -0.2), body_col)
+			hb.sph(Vector3(1.1, 0.3, 0.6), Vector3(0, -0.16, -0.26), dk)
+			hb.box(Vector3(0.9, 0.03, 0.05), Vector3(0, -0.05, -0.58), INK)
+			for sx in [-1.0, 1.0]:
+				hb.sph(Vector3(0.26, 0.26, 0.26), Vector3(sx * 0.36, 0.24, -0.3), body_col)
+				hb.sph(Vector3(0.18, 0.18, 0.12), Vector3(sx * 0.37, 0.27, -0.4), Color(1.0, 0.8, 0.2))
+				hb.sph(Vector3(0.06, 0.14, 0.04), Vector3(sx * 0.37, 0.27, -0.46), INK)
 		"tortoise":
 			hb.sph(Vector3(0.45, 0.4, 0.6), Vector3(0, 0.0, -0.3), body_col)
 			hb.sph(Vector3(0.08, 0.08, 0.04), Vector3(-0.15, 0.08, -0.55), INK)
 			hb.sph(Vector3(0.08, 0.08, 0.04), Vector3(0.15, 0.08, -0.55), INK)
 	rig.head = Node3D.new()
 	rig.head.position = Vector3(0, 0.1 if model != "tortoise" else -0.1, -len * 0.45 if model != "tortoise" else -1.2)
+	if model == "wartoad":
+		rig.head.position = Vector3(0, 0.05, -0.75)
 	rig.hips.add_child(rig.head)
 	var hm := mi(_bake(model + "_head", hb, crystal))
 	rig.head.add_child(hm)
 	rig.meshes.append(hm)
 	rig.weapon_tip = rig.head
 	# tail
-	if model != "tortoise":
+	if model != "tortoise" and model != "wartoad":
 		var tlb := MeshBuilder.new()
 		if model == "stalker":
 			tlb.cyl(Vector3(0.1, 0.9, 0.1), Vector3(0, 0, 0.45), body_col, 0.3, Vector3(PI / 2 + 0.4, 0, 0))
@@ -632,7 +888,11 @@ static func _build_quad(model: String) -> UnitRig:
 	var lb := MeshBuilder.new()
 	var half := leg_len * 0.5
 	lb.origin = Vector3(0, -half, 0)
-	if model == "tortoise":
+	if model == "wartoad":
+		ub.cyl(Vector3(0.3, half + 0.05, 0.3), Vector3(0, -half * 0.5, 0), body_col, 0.9)
+		lb.cyl(Vector3(0.2, half, 0.2), Vector3(0, -half * 1.5, 0), body_col, 1.1)
+		lb.sph(Vector3(0.4, 0.08, 0.42), Vector3(0, -leg_len, -0.12), body_col.darkened(0.15))
+	elif model == "tortoise":
 		ub.cyl(Vector3(0.34, half + 0.05, 0.34), Vector3(0, -half * 0.5, 0), body_col, 1.1)
 		lb.cyl(Vector3(0.3, half, 0.3), Vector3(0, -half * 1.5, 0), body_col, 1.25)
 		lb.sph(Vector3(0.36, 0.12, 0.4), Vector3(0, -leg_len, -0.04), body_col.darkened(0.2))
@@ -643,6 +903,8 @@ static func _build_quad(model: String) -> UnitRig:
 	var up_mesh := _bake(model + "_uleg", ub, crystal)
 	var lo_mesh := _bake(model + "_lleg", lb, crystal)
 	var lx := width * 0.45 if model != "tortoise" else 0.85
+	if model == "wartoad":
+		lx = 0.7
 	var lz := len * 0.35 if model != "tortoise" else 0.8
 	for p in [Vector3(-lx, 0, -lz), Vector3(lx, 0, -lz), Vector3(-lx, 0, lz), Vector3(lx, 0, lz)]:
 		var lp := Node3D.new()
@@ -851,6 +1113,308 @@ static func build_building(model: String, team_col: Color) -> Node3D:
 			b.box(Vector3(2.8, 0.3, 0.4), Vector3(0, 2.5, 1.9), OBSIDIAN)
 			b.crystal(1.4, 0.4, Vector3(-2.2, 0.6, 2.2))
 			b.box(Vector3(0.9, 2.0, 0.06), Vector3(-1.8, 2.4, 1.86), C)
+		# ---------------- Verdant Choir: living wood, moon-silver, leaf canopies ----------------
+		"heartwood":
+			cr = "verdant"
+			b.cyl(Vector3(10.0, 0.6, 10.0), Vector3(0, 0.3, 0), MOSS.darkened(0.2), 1.0, Vector3.ZERO, 10)
+			for i in 7:   # great roots
+				var a := i * TAU / 7.0
+				b.cyl(Vector3(0.9, 4.2, 0.9), Vector3(cos(a) * 3.2, 0.9, sin(a) * 3.2), BARK, 0.35, Vector3(sin(a) * 1.15, 0, -cos(a) * 1.15), 7)
+			b.cyl(Vector3(4.2, 7.0, 4.2), Vector3(0, 3.8, 0), BARK, 0.62, Vector3.ZERO, 9)
+			b.cyl(Vector3(2.0, 1.6, 0.4), Vector3(0, 1.4, 1.9), Color(0.5, 1.0, 0.7, 0.3), 1.0, Vector3(PI / 2, 0, 0), 10)   # glowing hollow door
+			b.torus(Vector3(2.4, 0.3, 2.4), Vector3(0, 1.6, 1.95), Color(0.85, 0.88, 0.95), 0.8, Vector3(PI / 2, 0, 0))
+			for i in 5:   # boughs
+				var a := i * TAU / 5.0 + 0.4
+				b.cyl(Vector3(0.7, 3.6, 0.7), Vector3(cos(a) * 1.6, 7.6, sin(a) * 1.6), BARK_DK, 0.4, Vector3(sin(a) * 0.9, 0, -cos(a) * 0.9), 6)
+			b.mat = MeshBuilder.M_LEAF
+			for i in 11:
+				var a := i * TAU / 11.0
+				var r := 3.4 + (i % 3) * 0.6
+				b.sph(Vector3(3.6, 2.6, 3.6), Vector3(cos(a) * r, 8.6 + (i % 2) * 0.9, sin(a) * r), LEAF.lightened((i % 3) * 0.07), Vector3.ZERO, 12, 7)
+			b.sph(Vector3(5.0, 3.4, 5.0), Vector3(0, 10.2, 0), LEAF.lightened(0.1), Vector3.ZERO, 12, 7)
+			b.mat = -1
+			for i in 6:
+				var a := i * TAU / 6.0 + 0.2
+				b.sph(Vector3(0.36, 0.36, 0.36), Vector3(cos(a) * 4.6, 7.6, sin(a) * 4.6), GLOW_GREEN)   # hanging lantern-fruit
+			b.crystal(1.8, 0.4, Vector3(0, 11.6, 0))
+			for sx in [-1.0, 1.0]:
+				b.box(Vector3(0.9, 2.2, 0.08), Vector3(sx * 2.4, 3.6, 2.0), C, Vector3(0, sx * 0.3, 0))
+				b.box(Vector3(1.0, 0.12, 0.12), Vector3(sx * 2.4, 4.75, 2.0), Color(0.85, 0.88, 0.95), Vector3(0, sx * 0.3, 0))
+		"bloomgrove":
+			cr = "verdant"
+			b.cyl(Vector3(5.0, 0.3, 5.0), Vector3(0, 0.15, 0), MOSS.darkened(0.1), 1.0, Vector3.ZERO, 10)
+			b.cyl(Vector3(0.7, 3.2, 0.7), Vector3(0, 1.6, 0), BARK, 0.6, Vector3.ZERO, 7)
+			b.mat = MeshBuilder.M_LEAF
+			for i in 6:
+				var a := i * TAU / 6.0
+				b.sph(Vector3(1.5, 0.55, 1.5), Vector3(cos(a) * 1.2, 3.3 + (i % 2) * 0.2, sin(a) * 1.2), Color(0.96, 0.7, 0.84), Vector3(0, 0, 0), 10, 5)
+			b.sph(Vector3(1.6, 1.0, 1.6), Vector3(0, 3.8, 0), Color(1.0, 0.8, 0.9), Vector3.ZERO, 10, 6)
+			b.mat = -1
+			for i in 4:
+				var a := i * TAU / 4.0 + 0.5
+				b.cyl(Vector3(0.12, 1.4, 0.12), Vector3(cos(a) * 1.9, 0.7, sin(a) * 1.9), MOSS, 1.0)
+				b.sph(Vector3(0.7, 0.4, 0.7), Vector3(cos(a) * 1.9, 1.5, sin(a) * 1.9), Color(1.0, 0.92, 0.5), Vector3.ZERO, 8, 4)
+				b.sph(Vector3(0.24, 0.24, 0.24), Vector3(cos(a) * 1.9, 1.62, sin(a) * 1.9), GLOW_GREEN)
+			b.box(Vector3(0.6, 1.2, 0.06), Vector3(0, 1.2, 0.4), C)
+		"songhall":
+			cr = "verdant"
+			b.box(Vector3(8.0, 0.5, 7.0), Vector3(0, 0.25, 0), Color(0.6, 0.62, 0.64))
+			for i in 6:   # living-wood columns, curving
+				var a := i * TAU / 6.0
+				b.cyl(Vector3(0.5, 4.6, 0.5), Vector3(cos(a) * 3.0, 2.6, sin(a) * 2.5), BARK, 0.7, Vector3(sin(a) * -0.12, 0, cos(a) * 0.12), 6)
+			b.cyl(Vector3(5.4, 2.4, 4.6), Vector3(0, 1.7, -0.3), Color(0.86, 0.88, 0.92), 0.9, Vector3.ZERO, 10)
+			b.box(Vector3(1.6, 2.0, 0.3), Vector3(0, 1.4, 2.0), Color(0.5, 1.0, 0.7, 0.3))
+			b.mat = MeshBuilder.M_LEAF
+			b.hemi(Vector3(8.4, 3.0, 7.4), Vector3(0, 4.6, 0), LEAF, Vector3.ZERO, 12, 5)
+			for i in 6:
+				var a := i * TAU / 6.0 + 0.5
+				b.sph(Vector3(2.0, 1.4, 2.0), Vector3(cos(a) * 3.4, 5.0, sin(a) * 2.9), LEAF.lightened(0.08), Vector3.ZERO, 10, 6)
+			b.mat = -1
+			b.torus(Vector3(5.6, 0.3, 4.8), Vector3(0, 4.6, 0), Color(0.85, 0.88, 0.95), 0.9)
+			b.crystal(1.4, 0.3, Vector3(0, 7.2, 0))
+			for sx in [-1.0, 1.0]:
+				b.box(Vector3(0.7, 1.8, 0.06), Vector3(sx * 1.6, 2.6, 2.32), C)
+		"moonwell":
+			cr = "verdant"
+			b.cyl(Vector3(3.2, 0.5, 3.2), Vector3(0, 0.25, 0), Color(0.84, 0.86, 0.9), 1.0, Vector3.ZERO, 12)
+			b.cyl(Vector3(2.4, 0.12, 2.4), Vector3(0, 0.52, 0), Color(0.5, 0.95, 1.0, 0.3), 1.0, Vector3.ZERO, 12)
+			for i in 4:
+				var a := i * TAU / 4.0 + PI / 4
+				b.cyl(Vector3(0.22, 2.4, 0.22), Vector3(cos(a) * 1.35, 1.5, sin(a) * 1.35), Color(0.86, 0.88, 0.92), 0.6, Vector3(sin(a) * -0.2, 0, cos(a) * 0.2), 6)
+			b.torus(Vector3(2.2, 0.16, 2.2), Vector3(0, 2.7, 0), Color(0.86, 0.88, 0.95), 0.86)
+			b.torus(Vector3(1.0, 0.3, 1.0), Vector3(0, 3.2, 0), Color(0.6, 0.95, 1.0, 0.3), 0.7, Vector3(PI / 2, 0, 0))
+			b.mat = MeshBuilder.M_LEAF
+			for i in 5:
+				var a := i * TAU / 5.0
+				b.sph(Vector3(0.5, 0.2, 0.5), Vector3(cos(a) * 1.4, 0.6, sin(a) * 1.4), LEAF, Vector3.ZERO, 8, 4)
+			b.mat = -1
+		"thornspire":
+			cr = "verdant"
+			b.cyl(Vector3(3.6, 0.5, 3.6), Vector3(0, 0.25, 0), MOSS.darkened(0.15), 1.0, Vector3.ZERO, 8)
+			for i in 3:   # three twisting trunks braid into a spire
+				var a := i * TAU / 3.0
+				for k in 6:
+					var t := float(k) / 6.0
+					var r := 1.0 * (1.0 - t * 0.7)
+					b.cyl(Vector3(0.55 * (1.0 - t * 0.5), 1.5, 0.55 * (1.0 - t * 0.5)), Vector3(cos(a + t * 3.0) * r, 0.9 + k * 1.25, sin(a + t * 3.0) * r), BARK, 0.85, Vector3(sin(a + t * 3.0) * 0.25, 0, -cos(a + t * 3.0) * 0.25), 6)
+			for i in 9:   # thorns
+				var a := i * 2.4
+				b.cyl(Vector3(0.14, 0.9, 0.14), Vector3(cos(a) * 0.8, 1.6 + i * 0.75, sin(a) * 0.8), BARK_DK, 0.0, Vector3(sin(a) * 1.3, 0, -cos(a) * 1.3), 4)
+			b.mat = MeshBuilder.M_LEAF
+			b.sph(Vector3(1.8, 1.0, 1.8), Vector3(0, 8.4, 0), LEAF, Vector3.ZERO, 10, 6)
+			b.mat = -1
+			b.crystal(1.4, 0.32, Vector3(0, 8.6, 0))
+			b.box(Vector3(0.6, 1.2, 0.06), Vector3(0, 1.4, 1.1), C)
+		"spiritglade":
+			cr = "verdant"
+			b.cyl(Vector3(7.0, 0.3, 7.0), Vector3(0, 0.15, 0), MOSS, 1.0, Vector3.ZERO, 12)
+			for i in 7:   # ring of standing stones with moss caps
+				var a := i * TAU / 7.0
+				b.box(Vector3(0.8, 2.8, 0.6), Vector3(cos(a) * 2.9, 1.4, sin(a) * 2.9), Color(0.7, 0.72, 0.74), Vector3(0, -a, 0.04 * (i % 3 - 1)))
+				b.mat = MeshBuilder.M_LEAF
+				b.sph(Vector3(0.9, 0.3, 0.7), Vector3(cos(a) * 2.9, 2.85, sin(a) * 2.9), MOSS, Vector3(0, -a, 0), 8, 4)
+				b.mat = -1
+				b.box(Vector3(0.1, 1.0, 0.04), Vector3(cos(a) * 2.6, 1.6, sin(a) * 2.6), GLOW_GREEN, Vector3(0, -a + PI / 2, 0))
+			b.cyl(Vector3(0.6, 3.0, 0.6), Vector3(0, 1.5, 0), BARK, 0.5, Vector3.ZERO, 6)
+			b.mat = MeshBuilder.M_LEAF
+			for i in 5:
+				var a := i * TAU / 5.0
+				b.sph(Vector3(1.6, 1.0, 1.6), Vector3(cos(a) * 0.9, 3.6, sin(a) * 0.9), Color(0.55, 0.85, 0.62), Vector3.ZERO, 10, 5)
+			b.mat = -1
+			b.sph(Vector3(1.0, 1.0, 1.0), Vector3(0, 1.2, 0), Color(0.6, 1.0, 0.8, 0.25))
+			b.box(Vector3(0.8, 1.6, 0.06), Vector3(0, 0.9, 3.3), C)
+		# ---------------- Mirefang Clans: patched hide, scrap planks, glowing fungi ----------------
+		"burrow":
+			cr = "toxic"
+			b.hemi(Vector3(10.0, 5.6, 10.0), Vector3(0, 0, 0), Color(0.42, 0.36, 0.28), Vector3.ZERO, 12, 5)   # earth mound
+			b.mat = MeshBuilder.M_GRASS
+			b.hemi(Vector3(9.4, 2.0, 9.4), Vector3(0, 4.0, 0), Color(0.36, 0.5, 0.26), Vector3.ZERO, 12, 4)
+			b.mat = -1
+			b.box(Vector3(3.4, 2.8, 1.2), Vector3(0, 1.4, 4.4), WOOD_DK)   # gate frame
+			b.box(Vector3(2.4, 2.2, 0.3), Vector3(0, 1.1, 4.95), INK.lightened(0.05))
+			b.box(Vector3(3.8, 0.4, 0.5), Vector3(0, 2.9, 4.9), RUSTY, Vector3(0, 0, 0.08))
+			for sx in [-1.0, 1.0]:
+				b.cyl(Vector3(0.25, 2.2, 0.25), Vector3(sx * 1.9, 3.6, 4.6), WOOD, 0.4, Vector3(0.3, 0, sx * 0.3), 5)
+				b.sph(Vector3(0.5, 0.5, 0.5), Vector3(sx * 2.3, 4.6, 4.9), CREAM)   # skull totems
+				b.box(Vector3(0.36, 0.1, 0.06), Vector3(sx * 2.3, 4.55, 5.15), INK)
+			for i in 6:   # chimneys, scrap, fungus
+				var a := i * TAU / 6.0 + 0.7
+				var p := Vector3(cos(a) * 3.3, 0, sin(a) * 3.3)
+				if i % 2 == 0:
+					b.cyl(Vector3(0.6, 2.2, 0.6), p + Vector3(0, 4.4, 0), RUSTY, 0.8, Vector3(0, 0, 0.15), 6)
+					b.cyl(Vector3(0.8, 0.3, 0.8), p + Vector3(0, 5.5, 0), BRONZE)
+				else:
+					b.cyl(Vector3(0.3, 1.0, 0.3), p + Vector3(0, 3.8, 0), CREAM)
+					b.hemi(Vector3(1.6, 0.8, 1.6), p + Vector3(0, 4.3, 0), Color(0.75, 0.3, 0.5))
+					b.sph(Vector3(0.3, 0.3, 0.3), p + Vector3(0, 4.4, 0), GLOW_TOXIC)
+			b.crystal(1.6, 0.4, Vector3(0, 5.4, 0))
+			b.box(Vector3(1.4, 2.2, 0.08), Vector3(2.6, 3.6, 4.3), C, Vector3(0, 0, 0.1))
+		"fungalfarm":
+			cr = "toxic"
+			b.cyl(Vector3(5.0, 0.4, 5.0), Vector3(0, 0.2, 0), Color(0.36, 0.28, 0.22), 1.0, Vector3.ZERO, 10)
+			var caps := [Color(0.82, 0.3, 0.32), Color(0.62, 0.42, 0.78), Color(0.95, 0.72, 0.32)]
+			for i in 7:
+				var a := i * TAU / 7.0
+				var r := 1.6 if i > 0 else 0.0
+				var h := 1.4 + (i % 3) * 0.9 if i > 0 else 3.4
+				var w := 1.4 + (i % 2) * 0.5 if i > 0 else 3.0
+				b.cyl(Vector3(w * 0.24, h, w * 0.24), Vector3(cos(a) * r, h * 0.5 + 0.3, sin(a) * r), CREAM, 0.8)
+				b.hemi(Vector3(w, w * 0.45, w), Vector3(cos(a) * r, h + 0.2, sin(a) * r), caps[i % 3])
+				b.sph(Vector3(w * 0.2, w * 0.1, w * 0.2), Vector3(cos(a) * r + w * 0.2, h + w * 0.38, sin(a) * r), WHITE, Vector3.ZERO, 6, 3)
+			b.sph(Vector3(0.5, 0.5, 0.5), Vector3(0, 3.5, 0), GLOW_TOXIC)
+			b.box(Vector3(1.6, 0.6, 0.8), Vector3(1.6, 0.6, 1.6), WOOD, Vector3(0, 0.4, 0))
+			b.box(Vector3(0.6, 1.0, 0.06), Vector3(-1.6, 1.0, 1.8), C)
+		"scrapden":
+			cr = "toxic"
+			b.box(Vector3(8.0, 0.5, 7.0), Vector3(0, 0.25, 0), Color(0.36, 0.3, 0.24))
+			b.box(Vector3(6.4, 2.8, 4.8), Vector3(0, 1.9, -0.6), WOOD, Vector3(0, 0.03, 0))
+			for i in 5:   # patched planks
+				b.box(Vector3(1.4, 0.9, 0.08), Vector3(-2.6 + i * 1.3, 1.4 + (i % 2) * 0.8, 1.84), [WOOD_DK, RUSTY, LEATHER][i % 3], Vector3(0, 0, (i % 3 - 1) * 0.15))
+			b.prism(Vector3(7.2, 1.8, 5.6), Vector3(0, 4.2, -0.6), Color(0.52, 0.42, 0.3), Vector3(0, 0, 0.04))
+			b.box(Vector3(2.0, 0.08, 6.0), Vector3(-1.5, 4.3, -0.6), RUSTY, Vector3(0, 0, 0.4))
+			b.box(Vector3(2.2, 2.0, 0.2), Vector3(0, 1.3, 1.9), INK.lightened(0.05))
+			b.cyl(Vector3(0.8, 3.0, 0.8), Vector3(2.4, 5.0, -2.0), RUSTY, 0.7, Vector3(0, 0, -0.1), 6)
+			b.cyl(Vector3(1.1, 0.3, 1.1), Vector3(2.5, 6.6, -2.0), BRONZE)
+			for i in 4:   # junk pile
+				b.box(Vector3(0.8, 0.6, 0.7), Vector3(-3.0 + i * 0.4, 0.7 + i * 0.25, 2.6 - i * 0.2), [RUSTY, WOOD, BRONZE, STEEL_DK][i], Vector3(0.3 * i, i, 0.2))
+			b.cyl(Vector3(1.0, 0.3, 1.0), Vector3(2.8, 0.9, 2.6), STEEL_DK, 1.0, Vector3(PI / 2, 0, 0.3), 10)   # cart wheel
+			b.box(Vector3(1.0, 1.8, 0.06), Vector3(-1.8, 2.4, 1.92), C, Vector3(0, 0, -0.06))
+		"manastill":
+			cr = "toxic"
+			b.cyl(Vector3(3.0, 0.4, 3.0), Vector3(0, 0.2, 0), STONE_DK, 1.0, Vector3.ZERO, 8)
+			b.sph(Vector3(1.8, 1.8, 1.8), Vector3(0, 1.4, 0), BRONZE)
+			b.sph(Vector3(1.2, 1.2, 1.2), Vector3(0, 1.45, 0.35), Color(0.7, 1.0, 0.3, 0.3))
+			b.cyl(Vector3(0.4, 1.6, 0.4), Vector3(0, 3.0, 0), BRONZE, 0.6)
+			b.torus(Vector3(1.4, 0.18, 1.4), Vector3(0.5, 3.6, 0), RUSTY, 0.8, Vector3(PI / 2, 0, 0))
+			b.cyl(Vector3(0.16, 1.6, 0.16), Vector3(1.0, 2.6, 0), RUSTY, 1.0, Vector3(0, 0, 0.5))
+			b.cyl(Vector3(0.5, 0.6, 0.5), Vector3(1.4, 0.6, 0.4), WOOD)
+			b.cyl(Vector3(0.6, 0.4, 0.6), Vector3(0, 0.6, 0), Color(1.0, 0.5, 0.15, 0.25))   # fire
+			b.crystal(0.9, 0.22, Vector3(-1.0, 0.4, 0.6), Vector3(0, 0, 0.4))
+		"sporetower":
+			cr = "toxic"
+			b.cyl(Vector3(3.8, 0.5, 3.8), Vector3(0, 0.25, 0), Color(0.36, 0.28, 0.22), 1.0, Vector3.ZERO, 8)
+			b.cyl(Vector3(1.4, 6.4, 1.4), Vector3(0, 3.5, 0), CREAM, 0.7, Vector3(0, 0, 0.04), 8)
+			for k in 3:
+				b.hemi(Vector3(1.8 - k * 0.3, 0.5, 1.8 - k * 0.3), Vector3(0.5 * (k % 2 * 2 - 1), 2.0 + k * 1.6, 0.3), Color(0.95, 0.72, 0.32))
+			b.hemi(Vector3(4.2, 2.0, 4.2), Vector3(0, 6.7, 0), Color(0.62, 0.42, 0.78))
+			for i in 8:
+				var a := i * TAU / 8.0
+				b.sph(Vector3(0.36, 0.2, 0.36), Vector3(cos(a) * 1.3, 7.7, sin(a) * 1.3), WHITE, Vector3.ZERO, 6, 3)
+			b.box(Vector3(2.0, 0.25, 2.0), Vector3(0, 5.2, 0), WOOD_DK)   # lookout platform
+			b.sph(Vector3(0.6, 0.6, 0.6), Vector3(0, 6.9, 0), GLOW_TOXIC)
+			b.box(Vector3(0.7, 1.0, 0.06), Vector3(0, 1.6, 0.72), C)
+		"toadpen":
+			cr = "toxic"
+			b.cyl(Vector3(7.0, 0.3, 7.0), Vector3(0, 0.15, 0), Color(0.34, 0.4, 0.28), 1.0, Vector3.ZERO, 12)
+			b.cyl(Vector3(4.0, 0.14, 4.0), Vector3(-0.6, 0.32, -0.4), Color(0.3, 0.5, 0.42), 1.0, Vector3.ZERO, 12)   # mud pond
+			for i in 14:   # crooked stake fence
+				var a := i * TAU / 14.0
+				if i == 3 or i == 4:
+					continue
+				b.cyl(Vector3(0.24, 1.8, 0.24), Vector3(cos(a) * 3.2, 0.9, sin(a) * 3.2), WOOD, 0.4, Vector3(sin(a) * 0.1, 0, (i % 3 - 1) * 0.12), 5)
+			b.torus(Vector3(6.4, 0.18, 6.4), Vector3(0, 1.2, 0), RUSTY, 0.94)
+			b.box(Vector3(2.6, 2.0, 2.0), Vector3(1.6, 1.0, -1.6), WOOD_DK, Vector3(0, 0.4, 0))   # feed shack
+			b.prism(Vector3(3.0, 1.0, 2.4), Vector3(1.6, 2.5, -1.6), Color(0.52, 0.42, 0.3), Vector3(0, 0.4, 0))
+			b.sph(Vector3(1.6, 1.0, 1.7), Vector3(-0.8, 0.7, -0.4), Color(0.46, 0.6, 0.3))   # sleeping toad
+			b.sph(Vector3(0.3, 0.3, 0.3), Vector3(-0.5, 1.2, -1.1), Color(1.0, 0.8, 0.2))
+			b.sph(Vector3(0.3, 0.3, 0.3), Vector3(-1.1, 1.2, -1.1), Color(1.0, 0.8, 0.2))
+			b.box(Vector3(0.8, 1.4, 0.06), Vector3(0.6, 2.0, 3.25), C)
+		# ---------------- Runeforged Holds: granite blocks, bronze bands, ember runes ----------------
+		"monolith":
+			cr = "ember"
+			b.box(Vector3(10.0, 1.0, 10.0), Vector3(0, 0.5, 0), STONE_DK)
+			b.box(Vector3(8.6, 0.6, 8.6), Vector3(0, 1.3, 0), GRANITE)
+			b.box(Vector3(6.4, 4.2, 6.4), Vector3(0, 3.6, 0), GRANITE)
+			b.box(Vector3(6.8, 0.4, 6.8), Vector3(0, 5.8, 0), BRONZE)
+			b.box(Vector3(4.6, 3.2, 4.6), Vector3(0, 7.6, 0), GRANITE)
+			b.box(Vector3(5.0, 0.35, 5.0), Vector3(0, 9.3, 0), BRONZE)
+			b.prism(Vector3(4.8, 1.8, 4.8), Vector3(0, 10.4, 0), STONE_DK)
+			b.crystal(2.0, 0.45, Vector3(0, 11.0, 0))
+			for sx in [-1.0, 1.0]:   # rune channels glowing on every face
+				for f in [Vector3(1, 0, 0), Vector3(0, 0, 1)]:
+					var n: Vector3 = f * sx
+					b.box(Vector3(0.22, 3.0, 0.22) + Vector3(absf(n.z), 0, absf(n.x)) * 0.0, Vector3(0, 3.6, 0) + n * 3.22, GLOW_EMBER)
+					b.box(Vector3(0.22, 2.0, 0.22), Vector3(0, 7.6, 0) + n * 2.32, GLOW_EMBER)
+			b.box(Vector3(2.4, 3.0, 0.8), Vector3(0, 3.0, 3.4), STONE_DK)   # great door
+			b.box(Vector3(1.8, 2.5, 0.3), Vector3(0, 2.8, 3.82), Color(1.0, 0.5, 0.15, 0.3))
+			b.prism(Vector3(3.0, 0.9, 1.0), Vector3(0, 4.9, 3.4), BRONZE)
+			for i in 4:   # corner braziers
+				var a := i * TAU / 4.0 + PI / 4
+				var p := Vector3(cos(a) * 6.2, 0, sin(a) * 6.2)
+				b.cyl(Vector3(0.8, 2.0, 0.8), p + Vector3(0, 1.0, 0), GRANITE, 0.8, Vector3.ZERO, 6)
+				b.cyl(Vector3(1.1, 0.4, 1.1), p + Vector3(0, 2.2, 0), BRONZE, 1.3, Vector3.ZERO, 8)
+				b.sph(Vector3(0.6, 0.6, 0.6), p + Vector3(0, 2.6, 0), GLOW_EMBER)
+			for sx in [-1.0, 1.0]:
+				b.box(Vector3(1.0, 2.6, 0.08), Vector3(sx * 2.2, 3.9, 3.25), C)
+		"stonehearth":
+			cr = "ember"
+			b.box(Vector3(5.0, 0.6, 5.0), Vector3(0, 0.3, 0), STONE_DK)
+			b.box(Vector3(4.2, 2.4, 4.0), Vector3(0, 1.8, 0), GRANITE)
+			b.box(Vector3(4.6, 0.3, 4.4), Vector3(0, 3.1, 0), BRONZE)
+			b.prism(Vector3(4.8, 1.4, 4.6), Vector3(0, 3.95, 0), SLATE_ROOF)
+			b.box(Vector3(0.9, 2.4, 0.9), Vector3(1.4, 4.2, -1.2), GRANITE)
+			b.box(Vector3(0.7, 0.3, 0.7), Vector3(1.4, 5.5, -1.2), Color(1.0, 0.5, 0.15, 0.3))
+			b.box(Vector3(1.2, 1.7, 0.3), Vector3(0, 1.45, 2.05), WOOD_DK)
+			b.box(Vector3(1.5, 0.3, 0.32), Vector3(0, 2.4, 2.06), BRONZE)
+			b.box(Vector3(0.6, 0.6, 0.1), Vector3(-1.3, 2.0, 2.02), Color(1.0, 0.6, 0.2, 0.35))
+			b.box(Vector3(0.6, 1.0, 0.06), Vector3(1.3, 1.9, 2.04), C)
+		"warhall":
+			cr = "ember"
+			b.box(Vector3(8.0, 0.8, 7.0), Vector3(0, 0.4, 0), STONE_DK)
+			b.box(Vector3(7.0, 3.2, 5.4), Vector3(0, 2.4, -0.4), GRANITE)
+			b.box(Vector3(7.4, 0.35, 5.8), Vector3(0, 4.1, -0.4), BRONZE)
+			b.prism(Vector3(7.6, 2.2, 6.0), Vector3(0, 5.3, -0.4), SLATE_ROOF)
+			for i in 4:   # pillars with axe-head capitals
+				var x := -2.7 + i * 1.8
+				b.box(Vector3(0.6, 3.4, 0.6), Vector3(x, 2.5, 2.5), GRANITE)
+				b.box(Vector3(0.9, 0.4, 0.9), Vector3(x, 4.3, 2.5), BRONZE)
+			b.box(Vector3(7.0, 0.5, 1.2), Vector3(0, 4.6, 2.5), GRANITE)
+			b.box(Vector3(2.4, 2.6, 0.3), Vector3(0, 2.1, 2.3), WOOD_DK)
+			b.box(Vector3(0.2, 2.2, 0.06), Vector3(0, 2.1, 2.48), GLOW_EMBER)
+			for sx in [-1.0, 1.0]:   # crossed giant axes over the gable
+				b.cyl(Vector3(0.14, 2.6, 0.14), Vector3(sx * 0.6, 6.6, 2.0), WOOD, 1.0, Vector3(0, 0, sx * 0.6))
+				b.prism(Vector3(0.1, 0.8, 0.8), Vector3(sx * 1.25, 7.5, 2.0), STEEL, Vector3(0, 0, sx * 0.6))
+			b.box(Vector3(0.9, 2.2, 0.06), Vector3(-2.4, 2.4, 2.86), C)
+			b.box(Vector3(0.9, 2.2, 0.06), Vector3(2.4, 2.4, 2.86), C)
+		"runewell":
+			cr = "ember"
+			b.cyl(Vector3(3.0, 0.5, 3.0), Vector3(0, 0.25, 0), STONE_DK, 1.0, Vector3.ZERO, 8)
+			b.box(Vector3(1.2, 4.2, 1.2), Vector3(0, 2.4, 0), GRANITE, Vector3(0, PI / 4, 0))
+			b.prism(Vector3(1.4, 0.8, 1.4), Vector3(0, 4.9, 0), BRONZE, Vector3(0, PI / 4, 0))
+			for k in 3:
+				b.box(Vector3(0.18, 0.5, 0.06), Vector3(0, 1.4 + k * 1.0, 0.86), GLOW_EMBER, Vector3(0, 0, (k - 1) * 0.5))
+				b.box(Vector3(0.06, 0.5, 0.18), Vector3(0.86, 1.4 + k * 1.0, 0), GLOW_EMBER, Vector3((k - 1) * 0.5, 0, 0))
+			b.crystal(1.2, 0.3, Vector3(0, 5.2, 0))
+			b.crystal(0.8, 0.2, Vector3(1.0, 0.5, 0.5), Vector3(0, 0, -0.5))
+		"runetower":
+			cr = "ember"
+			b.box(Vector3(4.0, 0.8, 4.0), Vector3(0, 0.4, 0), STONE_DK)
+			b.box(Vector3(2.8, 6.0, 2.8), Vector3(0, 3.8, 0), GRANITE)
+			b.box(Vector3(3.6, 0.5, 3.6), Vector3(0, 7.0, 0), BRONZE)
+			for i in 4:   # crenellations
+				var a := i * TAU / 4.0
+				b.box(Vector3(0.8, 0.8, 0.8), Vector3(cos(a) * 1.4, 7.6, sin(a) * 1.4), GRANITE)
+			b.box(Vector3(0.24, 4.0, 0.06), Vector3(0, 4.0, 1.42), GLOW_EMBER)
+			b.cyl(Vector3(1.2, 1.0, 1.2), Vector3(0, 7.6, 0), BRONZE, 0.6, Vector3.ZERO, 8)   # catapult cradle
+			b.sph(Vector3(0.9, 0.8, 0.9), Vector3(0, 8.3, 0), STONE_DK)
+			b.box(Vector3(0.7, 1.4, 0.06), Vector3(0, 2.0, 1.44), C)
+		"golemforge":
+			cr = "ember"
+			b.box(Vector3(7.0, 0.6, 7.0), Vector3(0, 0.3, 0), STONE_DK)
+			b.box(Vector3(5.6, 3.4, 4.6), Vector3(0, 2.3, -0.6), GRANITE)
+			b.box(Vector3(6.0, 0.4, 5.0), Vector3(0, 4.2, -0.6), BRONZE)
+			b.prism(Vector3(6.0, 1.6, 5.0), Vector3(0, 5.2, -0.6), STONE_DK)
+			for sx in [-1.0, 1.0]:   # twin chimneys
+				b.box(Vector3(1.0, 3.6, 1.0), Vector3(sx * 1.9, 5.6, -2.0), GRANITE)
+				b.box(Vector3(0.7, 0.2, 0.7), Vector3(sx * 1.9, 7.5, -2.0), Color(1.0, 0.5, 0.15, 0.25))
+			b.box(Vector3(3.0, 2.6, 0.2), Vector3(0, 1.9, 1.72), Color(1.0, 0.45, 0.1, 0.22))   # forge mouth
+			b.box(Vector3(3.4, 0.4, 0.5), Vector3(0, 3.3, 1.72), BRONZE)
+			# half-built golem beside the forge
+			b.box(Vector3(1.2, 1.4, 1.0), Vector3(2.4, 1.5, 2.2), GRANITE, Vector3(0, 0.3, 0))
+			b.box(Vector3(0.7, 0.6, 0.6), Vector3(2.4, 2.6, 2.2), STONE_DK, Vector3(0, 0.3, 0))
+			b.box(Vector3(0.3, 0.2, 0.06), Vector3(2.3, 2.6, 1.86), GLOW_EMBER, Vector3(0, 0.3, 0))
+			b.box(Vector3(1.4, 0.6, 1.0), Vector3(-2.4, 0.9, 2.4), STONE_DK)   # anvil
+			b.box(Vector3(0.9, 2.0, 0.06), Vector3(-1.9, 2.4, 1.74), C)
 		# ---------------- neutral ----------------
 		"cage":
 			b.box(Vector3(4.0, 0.4, 4.0), Vector3(0, 0.2, 0), WOOD_DK)
@@ -953,6 +1517,63 @@ static func tree_mesh(kind: String, variant: int) -> ArrayMesh:
 				var a := i * TAU / 4.0 + variant
 				b.cyl(Vector3(0.18, 1.8, 0.18), Vector3(cos(a) * 0.6, 2.8 + i * 0.25, sin(a) * 0.6), bk, 0.2, Vector3(sin(a) * 0.9, 0, -cos(a) * 0.9))
 			b.box(Vector3(0.12, 0.6, 0.06), Vector3(0.1, 1.2, 0.25), Color(1.0, 0.45, 0.1, 0.3))
+		"skywillow":
+			# wind-swept willow: leaning trunk, streaming curtains of pale leaves
+			b.mat = MeshBuilder.M_WOOD
+			b.cyl(Vector3(0.55, 3.0, 0.55), Vector3(0.2, 1.4, 0), Color(0.44, 0.36, 0.32), 0.6, Vector3(0, 0, -0.18))
+			b.cyl(Vector3(0.3, 1.6, 0.3), Vector3(0.7, 3.2, 0), Color(0.44, 0.36, 0.32), 0.5, Vector3(0, 0, -0.7))
+			b.mat = MeshBuilder.M_LEAF
+			var tints := [Color(0.56, 0.8, 0.62), Color(0.7, 0.88, 0.7), Color(0.48, 0.74, 0.66)]
+			b.sph(Vector3(3.4, 1.6, 3.0), Vector3(0.8, 3.9, 0), tints[variant % 3], Vector3.ZERO, 12, 7)
+			for i in 9:
+				var a := i * TAU / 9.0 + variant
+				var r := rnd.randf_range(1.0, 1.6)
+				var h := rnd.randf_range(1.6, 2.6)
+				b.sph(Vector3(0.7, h, 0.7), Vector3(0.8 + cos(a) * r + 0.4, 3.6 - h * 0.35, sin(a) * r), tints[i % 3].lightened(rnd.randf() * 0.08), Vector3(0, 0, -0.25), 8, 6)
+			b.mat = -1
+			for i in 3:
+				b.sph(Vector3(0.16, 0.16, 0.16), Vector3(rnd.randf_range(-0.6, 2.2), rnd.randf_range(2.4, 3.4), rnd.randf_range(-1.2, 1.2)), Color(0.7, 0.95, 1.0, 0.3))
+		"bonetree":
+			# a tree grown through a titan's vertebra
+			b.mat = MeshBuilder.M_WOOD
+			b.cyl(Vector3(0.5, 3.6, 0.5), Vector3(0, 1.8, 0), Color(0.36, 0.3, 0.26), 0.5, Vector3(0, 0, 0.08))
+			for i in 3:
+				var a := i * TAU / 3.0 + variant
+				b.cyl(Vector3(0.18, 1.6, 0.18), Vector3(cos(a) * 0.5, 3.2, sin(a) * 0.5), Color(0.36, 0.3, 0.26), 0.3, Vector3(sin(a) * 0.8, 0, -cos(a) * 0.8))
+			b.mat = MeshBuilder.M_LEAF
+			for i in 5:
+				var a := i * TAU / 5.0
+				b.sph(Vector3(1.4, 0.9, 1.4), Vector3(cos(a) * 1.0, 3.9 + (i % 2) * 0.4, sin(a) * 1.0), Color(0.62, 0.62, 0.3).lightened((i % 3) * 0.06), Vector3.ZERO, 10, 6)
+			b.mat = -1
+			b.torus(Vector3(1.6, 0.6, 1.6), Vector3(0, 0.6, 0), Color(0.9, 0.86, 0.74), 0.45)
+			b.prism(Vector3(0.3, 0.7, 0.3), Vector3(0.9, 0.8, 0), Color(0.9, 0.86, 0.74), Vector3(0, 0, -1.2))
+			b.prism(Vector3(0.3, 0.7, 0.3), Vector3(-0.9, 0.8, 0), Color(0.9, 0.86, 0.74), Vector3(0, 0, 1.2))
+		"glowshroom":
+			# giant bioluminescent mushroom: pale stem, gilled glowing cap, little satellites
+			var caps := [Color(0.3, 0.55, 0.85), Color(0.55, 0.36, 0.85), Color(0.2, 0.7, 0.7)]
+			var cap: Color = caps[variant % 3]
+			b.cyl(Vector3(0.6, 3.2, 0.6), Vector3(0, 1.6, 0), Color(0.82, 0.84, 0.9), 0.75, Vector3(0, 0, 0.06))
+			b.torus(Vector3(0.9, 0.2, 0.9), Vector3(0.1, 2.2, 0), Color(0.82, 0.84, 0.9), 0.6)
+			b.hemi(Vector3(3.6, 1.4, 3.6), Vector3(0.2, 3.1, 0), cap)
+			b.cyl(Vector3(3.4, 0.18, 3.4), Vector3(0.2, 3.08, 0), Color(cap.r * 0.6 + 0.4, cap.g * 0.6 + 0.4, 1.0, 0.25), 1.0, Vector3.ZERO, 16)
+			for i in 6:
+				var a := rnd.randf() * TAU
+				b.sph(Vector3(0.3, 0.16, 0.3), Vector3(0.2 + cos(a) * 1.1, 3.9 + rnd.randf() * 0.3, sin(a) * 1.1), Color(0.75, 1.0, 1.0, 0.3), Vector3.ZERO, 6, 3)
+			for i in 3:
+				var a := i * TAU / 3.0 + variant
+				var p := Vector3(cos(a) * 1.3, 0, sin(a) * 1.3)
+				b.cyl(Vector3(0.18, 0.7, 0.18), p + Vector3(0, 0.35, 0), Color(0.82, 0.84, 0.9))
+				b.hemi(Vector3(0.7, 0.35, 0.7), p + Vector3(0, 0.68, 0), cap.lightened(0.15))
+				b.sph(Vector3(0.2, 0.08, 0.2), p + Vector3(0, 0.66, 0), Color(0.7, 1.0, 1.0, 0.3), Vector3.ZERO, 6, 3)
+		"cavecrystal":
+			cr = "cyan" if variant != 1 else "unstable"
+			b.mat = MeshBuilder.M_ROCK
+			b.sph(Vector3(2.0, 0.8, 2.0), Vector3(0, 0.2, 0), Color(0.3, 0.28, 0.36), Vector3.ZERO, 8, 4)
+			b.mat = -1
+			b.crystal(3.2, 0.45, Vector3(0, 0.3, 0), Vector3(0.1, 0, 0.05))
+			b.crystal(2.2, 0.32, Vector3(0.6, 0.3, 0.2), Vector3(0, 0, -0.5))
+			b.crystal(1.8, 0.28, Vector3(-0.6, 0.3, -0.3), Vector3(0.4, 0, 0.5))
+			b.crystal(1.2, 0.2, Vector3(0.1, 0.3, 0.7), Vector3(-0.6, 0, 0))
 		"icecrystal":
 			cr = "ice"
 			b.cyl(Vector3(1.6, 0.4, 1.6), Vector3(0, 0.2, 0), Color(0.55, 0.62, 0.75), 0.8, Vector3.ZERO, 6)
@@ -1052,6 +1673,167 @@ static func prop_mesh(kind: String, variant := 0) -> ArrayMesh:
 				var a := i * TAU / 7.0 + rnd.randf() * 0.4
 				b.box(Vector3(0.22, 0.03, 0.9), Vector3(cos(a) * 0.35, 0.28, sin(a) * 0.35), Color(0.22, 0.5, 0.24).lightened(rnd.randf() * 0.15), Vector3(-0.5, -a + PI / 2, 0))
 			b.mat = -1
+		"sky_pylon":
+			b.cyl(Vector3(0.9, 0.3, 0.9), Vector3(0, 0.15, 0), Color(0.86, 0.86, 0.9), 1.0, Vector3.ZERO, 8)
+			b.cyl(Vector3(0.3, 1.6, 0.3), Vector3(0, 1.0, 0), Color(0.86, 0.86, 0.9), 0.7, Vector3.ZERO, 8)
+			b.torus(Vector3(0.7, 0.12, 0.7), Vector3(0, 1.9, 0), GOLD, 0.7)
+			b.crystal(0.9, 0.18, Vector3(0, 2.2, 0))
+			b.sph(Vector3(0.2, 0.2, 0.2), Vector3(0.5, 2.6, 0), Color(0.6, 0.95, 1.0, 0.3))
+		"sky_arch":
+			for sx in [-1.0, 1.0]:
+				b.cyl(Vector3(0.6, 4.4, 0.6), Vector3(sx * 2.4, 2.2, 0), Color(0.88, 0.88, 0.92), 0.8, Vector3.ZERO, 8)
+				b.crystal(0.9, 0.18, Vector3(sx * 2.4, 4.4, 0))
+			b.torus(Vector3(4.8, 0.4, 4.8), Vector3(0, 4.6, 0), Color(0.88, 0.88, 0.92), 0.88, Vector3(0, 0, PI / 2))
+			b.box(Vector3(0.7, 0.7, 0.14), Vector3(0, 5.3, 0), Color(0.55, 0.9, 1.0, 0.3), Vector3(0, 0, PI / 4))
+			b.box(Vector3(0.12, 1.4, 0.04), Vector3(-1.4, 3.6, 0.1), Color(0.5, 0.7, 1.0))
+			b.box(Vector3(0.12, 1.4, 0.04), Vector3(1.4, 3.6, 0.1), Color(0.5, 0.7, 1.0))
+		"sky_crystal":
+			# a floating crystal shard over a cracked plinth, held up by its own ley-light
+			b.mat = MeshBuilder.M_ROCK
+			b.cyl(Vector3(4.4, 1.0, 4.4), Vector3(0, 0.4, 0), Color(0.66, 0.66, 0.74), 0.85, Vector3.ZERO, 7)
+			for i in 5:
+				var a := i * TAU / 5.0
+				b.box(Vector3(0.9, 0.6, 0.7), Vector3(cos(a) * 1.8, 1.0, sin(a) * 1.8), Color(0.6, 0.6, 0.7), Vector3(0.2, a, 0.1))
+			b.mat = -1
+			b.crystal(4.0, 0.9, Vector3(0, 3.2, 0), Vector3(0.1, 0, 0.1))
+			b.crystal(1.4, 0.4, Vector3(1.4, 4.4, 0.4), Vector3(0, 0, -0.5))
+			b.crystal(1.2, 0.35, Vector3(-1.2, 2.6, -0.6), Vector3(0.4, 0, 0.6))
+			b.torus(Vector3(3.2, 0.12, 3.2), Vector3(0, 2.6, 0), Color(0.6, 0.95, 1.0, 0.3), 0.92, Vector3(0.3, 0, 0.1))
+		"sky_isle":
+			# distant floating island: grassy cap, rocky inverted cone, hanging vines, a tree
+			b.mat = MeshBuilder.M_ROCK
+			b.cyl(Vector3(8.0, 7.0, 8.0), Vector3(0, -3.5, 0), Color(0.62, 0.58, 0.6), 0.0, Vector3(PI, 0, 0), 9)
+			b.cyl(Vector3(6.0, 4.0, 6.0), Vector3(1.0, -6.0, 0.6), Color(0.5, 0.48, 0.52), 0.0, Vector3(PI, 0.4, 0), 7)
+			b.mat = MeshBuilder.M_GRASS
+			b.cyl(Vector3(8.4, 0.8, 8.4), Vector3(0, 0.2, 0), Color(0.4, 0.64, 0.34), 1.0, Vector3.ZERO, 9)
+			b.mat = MeshBuilder.M_LEAF
+			b.sph(Vector3(3.0, 2.2, 3.0), Vector3(1.4, 3.0, -0.6), Color(0.62, 0.84, 0.66), Vector3.ZERO, 10, 6)
+			b.sph(Vector3(2.0, 1.6, 2.0), Vector3(-1.8, 2.0, 1.2), Color(1.0, 0.72, 0.86), Vector3.ZERO, 10, 6)
+			b.mat = -1
+			b.cyl(Vector3(0.4, 2.4, 0.4), Vector3(1.4, 1.4, -0.6), WOOD, 0.6)
+			for i in 5:
+				var a := i * TAU / 5.0 + variant
+				b.cyl(Vector3(0.1, 2.6, 0.1), Vector3(cos(a) * 3.6, -1.0, sin(a) * 3.6), Color(0.3, 0.5, 0.3), 0.5)
+			b.sph(Vector3(0.6, 0.6, 0.6), Vector3(0, -7.6, 0), Color(0.55, 0.9, 1.0, 0.3))
+		"cloud":
+			line = false
+			for i in 6:
+				var a := i * TAU / 6.0 + variant
+				var sz := rnd.randf_range(4.0, 7.0)
+				b.sph(Vector3(sz, sz * 0.55, sz), Vector3(cos(a) * 4.0, rnd.randf() * 1.2, sin(a) * 3.0), Color(0.97, 0.98, 1.0), Vector3.ZERO, 10, 6)
+			b.sph(Vector3(9.0, 4.0, 7.0), Vector3(0, 1.0, 0), WHITE.lightened(0.5), Vector3.ZERO, 12, 6)
+		"bone_lamp":
+			var bone := Color(0.9, 0.86, 0.74)
+			b.cyl(Vector3(0.22, 2.0, 0.22), Vector3(0, 1.0, 0), bone, 0.7)
+			b.sph(Vector3(0.36, 0.3, 0.36), Vector3(0, 0.1, 0), bone)
+			b.torus(Vector3(0.6, 0.14, 0.6), Vector3(0.2, 2.0, 0), bone, 0.6, Vector3(PI / 2, 0, 0))
+			b.box(Vector3(0.35, 0.4, 0.35), Vector3(0.45, 1.7, 0), Color(1.0, 0.8, 0.4, 0.35))
+			b.cyl(Vector3(0.4, 0.15, 0.4), Vector3(0.45, 1.95, 0), STEEL_DK, 0.4)
+		"rib_gate":
+			var bone := Color(0.9, 0.86, 0.74)
+			for sx in [-1.0, 1.0]:
+				for k in 5:
+					var t := k / 4.0
+					b.cyl(Vector3(0.6 - t * 0.3, 1.3, 0.6 - t * 0.3), Vector3(sx * (2.6 - t * t * 2.2), 0.6 + t * 4.0, 0), bone.darkened(0.04 * k), 0.9, Vector3(0, 0, sx * t * 1.1), 7)
+			b.sph(Vector3(1.0, 0.8, 1.0), Vector3(0, 5.0, 0), bone)
+			b.box(Vector3(0.6, 0.8, 0.1), Vector3(0, 4.4, 0.2), Color(0.42, 0.2, 0.2))
+			b.box(Vector3(0.2, 0.2, 0.04), Vector3(0, 4.5, 0.26), Color(1.0, 0.75, 0.3, 0.3))
+		"titan_rib":
+			# one colossal rib erupting from the ground and arching overhead
+			var bone := Color(0.9, 0.86, 0.74)
+			b.mat = MeshBuilder.M_BRICK
+			b.cyl(Vector3(3.2, 1.2, 3.2), Vector3(0, 0.2, 0), Color(0.5, 0.46, 0.4), 0.7, Vector3.ZERO, 8)
+			b.mat = -1
+			var prev := Vector3(0, 0, 0)
+			for k in 12:
+				var t := (k + 1) / 12.0
+				var p := Vector3(t * 7.5, sin(t * PI * 0.85) * 9.0, 0)
+				var mid := (prev + p) * 0.5
+				var dir := (p - prev).normalized()
+				var w := 1.4 * (1.0 - t * 0.6)
+				b._append("cyl:0.9:10", Transform3D(Basis(Vector3.UP.cross(dir).normalized(), Vector3.UP.angle_to(dir)) * Basis.from_scale(Vector3(w, prev.distance_to(p) * 1.15, w * 0.8)), mid), bone.darkened(0.03 * (k % 3)), 0)
+				prev = p
+			b.sph(Vector3(0.9, 0.7, 0.7), prev, bone)
+			b.mat = MeshBuilder.M_LEAF
+			b.sph(Vector3(2.4, 0.7, 1.4), Vector3(2.4, 6.2, 0.2), MOSS, Vector3(0, 0, -0.6), 10, 5)
+			b.mat = -1
+		"titan_skull":
+			var bone := Color(0.9, 0.86, 0.74)
+			b.mat = MeshBuilder.M_BRICK
+			b.sph(Vector3(7.0, 5.0, 8.0), Vector3(0, 1.4, 0), bone, Vector3(0.2, 0, 0.1), 14, 8)
+			b.mat = -1
+			b.box(Vector3(5.0, 1.6, 3.4), Vector3(0, 0.2, -3.6), bone.darkened(0.06), Vector3(0.15, 0, 0))   # jaw
+			for sx in [-1.0, 1.0]:
+				b.sph(Vector3(1.8, 1.5, 1.0), Vector3(sx * 1.6, 2.6, -3.4), INK.lightened(0.04))          # eye sockets
+				b.sph(Vector3(0.5, 0.5, 0.3), Vector3(sx * 1.6, 2.6, -3.7), Color(1.0, 0.75, 0.3, 0.35))  # ember glint
+				b.cyl(Vector3(0.8, 4.0, 0.8), Vector3(sx * 3.0, 4.4, 0.6), bone.darkened(0.1), 0.0, Vector3(-0.4, 0, sx * -0.6))   # horns
+			for k in 6:
+				b.prism(Vector3(0.4, 0.8, 0.4), Vector3(-1.5 + k * 0.6, 0.8, -4.6), WHITE, Vector3(PI, 0, 0))
+			b.mat = MeshBuilder.M_LEAF
+			b.sph(Vector3(4.0, 1.0, 3.0), Vector3(0.6, 3.9, 1.4), MOSS, Vector3.ZERO, 10, 5)
+			b.mat = -1
+		"titan_sword":
+			b.mat = MeshBuilder.M_ROCK
+			b.sph(Vector3(4.0, 1.2, 4.0), Vector3(0, 0, 0), Color(0.5, 0.46, 0.4), Vector3.ZERO, 8, 4)
+			b.mat = MeshBuilder.M_METAL
+			b.box(Vector3(1.6, 9.0, 0.4), Vector3(0, 4.0, 0), Color(0.52, 0.5, 0.52), Vector3(0, 0, 0.22))
+			b.box(Vector3(5.0, 0.8, 0.9), Vector3(-1.9, 8.4, 0), Color(0.6, 0.48, 0.3), Vector3(0, 0, 0.22))
+			b.cyl(Vector3(0.6, 3.0, 0.6), Vector3(-2.6, 10.4, 0), LEATHER, 1.0, Vector3(0, 0, 0.22))
+			b.mat = -1
+			b.box(Vector3(0.3, 6.0, 0.42), Vector3(0.2, 4.0, 0), Color(1.0, 0.7, 0.3, 0.3), Vector3(0, 0, 0.22))
+		"glow_lamp":
+			b.cyl(Vector3(0.24, 1.6, 0.24), Vector3(0, 0.8, 0), Color(0.82, 0.84, 0.9), 0.7)
+			b.hemi(Vector3(1.1, 0.5, 1.1), Vector3(0, 1.55, 0), Color(0.3, 0.6, 0.85))
+			b.sph(Vector3(0.5, 0.2, 0.5), Vector3(0, 1.5, 0), Color(0.6, 1.0, 1.0, 0.3))
+			b.hemi(Vector3(0.6, 0.3, 0.6), Vector3(0.5, 0.4, 0.2), Color(0.55, 0.36, 0.85))
+		"stalag_gate":
+			b.mat = MeshBuilder.M_ROCK
+			for sx in [-1.0, 1.0]:
+				b.cyl(Vector3(1.2, 5.4, 1.2), Vector3(sx * 2.4, 2.7, 0), Color(0.34, 0.32, 0.4), 0.3, Vector3(0, 0, sx * 0.08), 7)
+			b.box(Vector3(6.6, 0.8, 1.0), Vector3(0, 5.2, 0), Color(0.3, 0.28, 0.36), Vector3(0, 0, 0.04))
+			b.mat = -1
+			b.crystal(1.0, 0.22, Vector3(0, 5.6, 0))
+			for sx in [-1.0, 1.0]:
+				b.crystal(0.8, 0.18, Vector3(sx * 2.0, 4.8, 0.3), Vector3(PI, 0, 0))
+		"stalagmite":
+			b.mat = MeshBuilder.M_ROCK
+			for i in 4:
+				var a := i * TAU / 4.0 + variant
+				var h := 3.0 + (i % 3) * 2.4 + (6.0 if i == 0 else 0.0)
+				var off := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 1.8)
+				b.cyl(Vector3(1.6 if i == 0 else 1.1, h, 1.6 if i == 0 else 1.1), off + Vector3(0, h * 0.5, 0), Color(0.34, 0.32, 0.42).lightened((i % 2) * 0.05), 0.0, Vector3(0, a, 0), 7)
+			b.mat = -1
+			b.crystal(1.4, 0.3, Vector3(1.0, 0.0, -1.0), Vector3(0, 0, -0.4))
+			b.sph(Vector3(1.2, 0.4, 1.2), Vector3(-1.2, 0.1, 0.8), Color(0.2, 0.7, 0.7, 0.3))
+		"cave_pillar":
+			b.mat = MeshBuilder.M_ROCK
+			b.cyl(Vector3(3.6, 4.0, 3.6), Vector3(0, 2.0, 0), Color(0.32, 0.3, 0.38), 0.6, Vector3.ZERO, 8)
+			b.cyl(Vector3(2.0, 10.0, 2.0), Vector3(0, 9.0, 0), Color(0.36, 0.34, 0.42), 1.0, Vector3.ZERO, 8)
+			b.cyl(Vector3(3.8, 4.0, 3.8), Vector3(0, 16.0, 0), Color(0.32, 0.3, 0.38), 1.6, Vector3.ZERO, 8)
+			b.mat = -1
+			for k in 5:
+				var a := k * 1.3
+				b.hemi(Vector3(0.9, 0.4, 0.9), Vector3(cos(a) * 1.05, 4.0 + k * 1.8, sin(a) * 1.05), Color(0.3, 0.6, 0.85), Vector3(0, 0, cos(a) * -1.2))
+				b.sph(Vector3(0.4, 0.14, 0.4), Vector3(cos(a) * 1.1, 3.98 + k * 1.8, sin(a) * 1.1), Color(0.6, 1.0, 1.0, 0.3), Vector3.ZERO, 6, 3)
+		"bramble":
+			cr = "verdant"
+			for i in 6:
+				var a := i * TAU / 6.0 + rnd.randf() * 0.5
+				b.cyl(Vector3(0.22, 2.4, 0.22), Vector3(cos(a) * 0.4, 1.0, sin(a) * 0.4), BARK, 0.25, Vector3(sin(a) * 0.5, 0, -cos(a) * 0.5), 5)
+				b.cyl(Vector3(0.08, 0.5, 0.08), Vector3(cos(a) * 0.7, 1.4, sin(a) * 0.7), BARK_DK, 0.0, Vector3(sin(a) * 1.4, 0, -cos(a) * 1.4), 4)
+			b.mat = MeshBuilder.M_LEAF
+			for i in 4:
+				var a := i * TAU / 4.0
+				b.sph(Vector3(0.9, 0.6, 0.9), Vector3(cos(a) * 0.5, 1.3 + (i % 2) * 0.5, sin(a) * 0.5), LEAF.darkened(0.1 * (i % 2)), Vector3.ZERO, 8, 5)
+			b.mat = -1
+			b.sph(Vector3(0.2, 0.2, 0.2), Vector3(0.3, 2.0, -0.3), Color(0.9, 0.3, 0.5))
+		"earthwall":
+			cr = "ember"
+			b.mat = MeshBuilder.M_ROCK
+			b.box(Vector3(1.7, 2.6, 1.3), Vector3(0, 1.1, 0), GRANITE, Vector3(0.05, 0, 0.06))
+			b.box(Vector3(1.1, 1.0, 1.1), Vector3(0.3, 2.6, 0.1), STONE_DK, Vector3(0.2, 0.4, 0.1))
+			b.mat = -1
+			b.box(Vector3(0.12, 1.4, 0.05), Vector3(0, 1.3, -0.68), GLOW_EMBER)
 		"lantern":
 			b.cyl(Vector3(0.7, 0.2, 0.7), Vector3(0, 0.1, 0), STONE, 1.0, Vector3.ZERO, 6)
 			b.cyl(Vector3(0.3, 1.0, 0.3), Vector3(0, 0.7, 0), STONE, 1.0, Vector3.ZERO, 6)
@@ -1101,5 +1883,45 @@ static func prop_mesh(kind: String, variant := 0) -> ArrayMesh:
 				b.cyl(Vector3(0.3, 1.0, 0.3), Vector3(0, 1.0, sz * 1.6), STONE, 1.0, Vector3.ZERO, 6)
 				b.box(Vector3(0.4, 0.4, 0.4), Vector3(0, 1.7, sz * 1.6), Color(1.0, 0.8, 0.5, 0.4))
 	var m := b.build(toon_mat if line else (toon_mat_grass if kind in ["grass", "flowers", "fern"] else toon_mat_noline), crystal_mats[cr])
+	_mesh_cache[key] = m
+	return m
+
+
+## Physical projectile heads (thrown flasks, axes, boulders). Local +Z is the flight direction.
+static func projectile_mesh(kind: String) -> ArrayMesh:
+	init()
+	var key := "proj_" + kind
+	if _mesh_cache.has(key):
+		return _mesh_cache[key]
+	var b := MeshBuilder.new()
+	var cr := "cyan"
+	match kind:
+		"bomb":
+			b.sph(Vector3(0.42, 0.46, 0.42), Vector3.ZERO, Color(0.36, 0.62, 0.3), Vector3.ZERO, 10, 6)
+			b.sph(Vector3(0.3, 0.3, 0.3), Vector3(0, -0.02, 0), Color(0.75, 1.0, 0.35, 0.35), Vector3.ZERO, 8, 5)
+			b.cyl(Vector3(0.14, 0.18, 0.14), Vector3(0, 0.28, 0), Color(0.5, 0.7, 0.45))
+			b.cyl(Vector3(0.12, 0.08, 0.12), Vector3(0, 0.4, 0), WOOD)
+			b.cyl(Vector3(0.03, 0.22, 0.03), Vector3(0.03, 0.52, 0), Color(0.92, 0.86, 0.68), 1.0, Vector3(0, 0, -0.5))
+			b.sph(Vector3(0.1, 0.1, 0.1), Vector3(0.09, 0.62, 0), Color(1.0, 0.7, 0.25, 0.2), Vector3.ZERO, 6, 3)
+			b.torus(Vector3(0.44, 0.08, 0.44), Vector3(0, 0.08, 0), LEATHER, 0.6)
+		"axe":
+			b.mat = MeshBuilder.M_WOOD
+			b.cyl(Vector3(0.08, 0.8, 0.08), Vector3.ZERO, WOOD, 1.0, Vector3(PI / 2, 0, 0))
+			b.mat = MeshBuilder.M_METAL
+			b.prism(Vector3(0.06, 0.42, 0.36), Vector3(0, 0.12, 0.28), STEEL, Vector3(0, 0, 0), 0.5)
+			b.box(Vector3(0.1, 0.12, 0.14), Vector3(0, 0.0, 0.3), GOLD)
+			b.mat = -1
+			b.box(Vector3(0.11, 0.04, 0.2), Vector3(0, 0.25, 0.3), Color(1.0, 0.6, 0.25, 0.3))
+		"boulder":
+			b.mat = MeshBuilder.M_ROCK
+			b.sph(Vector3(0.9, 0.78, 0.85), Vector3.ZERO, STONE_DK, Vector3(0.3, 0.7, 0), 8, 5)
+			b.sph(Vector3(0.5, 0.42, 0.5), Vector3(0.22, 0.22, 0.1), STONE, Vector3(0, 1.2, 0.4), 7, 4)
+			b.mat = -1
+			b.box(Vector3(0.5, 0.06, 0.05), Vector3(0, 0.1, 0.43), Color(1.0, 0.55, 0.2, 0.25), Vector3(0, 0, 0.5))
+			b.box(Vector3(0.05, 0.4, 0.05), Vector3(-0.12, -0.02, 0.43), Color(1.0, 0.55, 0.2, 0.25), Vector3(0, 0, 0.3))
+			cr = "ember"
+		_:
+			b.sph(Vector3(0.3, 0.3, 0.3), Vector3.ZERO, STONE)
+	var m := b.build(toon_mat, crystal_mats[cr])
 	_mesh_cache[key] = m
 	return m

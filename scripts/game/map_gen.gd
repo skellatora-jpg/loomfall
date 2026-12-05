@@ -351,7 +351,7 @@ func _place_resources(density: String) -> void:
 				if li % 3 == 0:
 					var lp: Vector2 = p + side * 3.6 * (1 if li % 2 == 0 else -1)
 					if _free(lp, 1.0, 2.5):
-						decor.append({"kind": "lantern", "pos": lp, "rot": 0.0, "scale": 1.0})
+						decor.append({"kind": biome.get("road_decor", "lantern"), "pos": lp, "rot": 0.0, "scale": 1.0})
 						_occupy(lp, 0.8)
 				t += 7.0
 	var torii := []
@@ -360,7 +360,25 @@ func _place_resources(density: String) -> void:
 	for p in torii:
 		if true:
 			var dirv := Vector2(1, -1).normalized()
-			decor.append({"kind": "torii", "pos": p, "rot": atan2(dirv.x, dirv.y), "scale": 1.0})
+			decor.append({"kind": biome.get("gate", "torii"), "pos": p, "rot": atan2(dirv.x, dirv.y), "scale": 1.0})
+	# biome landmarks: titan bones, sky crystals, stalagmites (blocking, mirrored)
+	var marks: Array = biome.get("landmarks", [])
+	if not marks.is_empty():
+		var placed := 0
+		var tries := 0
+		while placed < 7 and tries < 400:
+			tries += 1
+			var p := Vector2(rng.randf_range(20, 172), rng.randf_range(20, 172))
+			var big := 4.5
+			if not _free(p, big, 6.0) or _near_spawn(p) < 34.0:
+				continue
+			var kind: String = marks[placed % marks.size()]
+			var rot := rng.randf() * TAU
+			ruins.append({"kind": kind, "pos": p, "rot": rot})
+			ruins.append({"kind": kind, "pos": _mirror(p), "rot": rot + PI})
+			_occupy(p, big)
+			_occupy(_mirror(p), big)
+			placed += 1
 	# rocks (blocking)
 	for i in int(40 * dens):
 		var p := Vector2(rng.randf_range(12, 180), rng.randf_range(12, 180))

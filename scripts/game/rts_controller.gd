@@ -668,10 +668,10 @@ func command_card() -> Array:
 		for i in mini(3, research.size()):
 			var rid: String = research[i]
 			var rd: Dictionary = Defs.RESEARCH[rid]
-			var done := game.has_research(Defs.TEAM_PLAYER, rid) or game.research_queued(Defs.TEAM_PLAYER, rid)
+			var done := game.research_blocked(Defs.TEAM_PLAYER, rid)
 			var tip: String = "[b]%s[/b]\n%s\n[color=#ffd27a]%s[/color]" % [rd.name, rd.desc, Defs.cost_text(rd.cost)]
 			if done:
-				tip += "\n[color=#9fe8ff]Researched / in progress[/color]"
+				tip += "\n[color=#9fe8ff]Researched, in progress or excluded[/color]"
 			var c := _cmd(8 + i, rd.name, keys[8 + i], "", "rune" if rid != "tier2" else "crown", tip, not done and b.can_queue() and game.can_afford(Defs.TEAM_PLAYER, rd.cost), func(): _research(b, rid))
 			c.cost = rd.cost
 			out.append(c)

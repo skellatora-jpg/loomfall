@@ -60,6 +60,15 @@ var parry_window := 0.0
 var stagger_t := 0.0
 var dash_vel := Vector2.ZERO
 var dash_t := 0.0
+var blind_t := 0.0
+var speed_boost_t := 0.0
+var is_summon := false
+var summon_t := 0.0
+var burn_dps := 0.0
+var burn_t := 0.0
+var burn_tick := 0.0
+var armor_shred := 0.0
+var shred_t := 0.0
 
 # creeps & wildlife
 var home := Vector2.ZERO
@@ -188,6 +197,8 @@ func update(delta: float) -> void:
 		_update_dead(delta)
 		return
 	_tick_status(delta)
+	if not alive:
+		return
 	if possessed:
 		_update_anim(delta)
 		return
@@ -209,6 +220,25 @@ func update(delta: float) -> void:
 func _tick_status(delta: float) -> void:
 	atk_timer -= delta * haste
 	stun = maxf(0.0, stun - delta)
+	if burn_t > 0.0:
+		burn_t -= delta
+		burn_tick -= delta
+		if burn_tick <= 0.0:
+			burn_tick = 0.5
+			take_damage(burn_dps * 0.5, null)
+			Vfx.sparks(position + Vector3(0, 1.0 * scale.y, 0), Color(1.0, 0.5, 0.15), 2)
+	blind_t = maxf(0.0, blind_t - delta)
+	speed_boost_t = maxf(0.0, speed_boost_t - delta)
+	if is_summon:
+		summon_t -= delta
+		if summon_t <= 0.0:
+			Vfx.sparks(position + Vector3(0, 1.2, 0), Color(0.8, 0.75, 1.0), 14)
+			take_damage(hp + 999.0, null)
+			return
+	if shred_t > 0.0:
+		shred_t -= delta
+		if shred_t <= 0.0:
+			armor_shred = 0.0
 	parry_window = maxf(0.0, parry_window - delta)
 	flash = maxf(0.0, flash - delta)
 	if slow_t > 0.0:
@@ -387,7 +417,7 @@ func _engage(t: Entity, delta: float) -> void:
 
 
 func start_attack(t: Entity) -> void:
-	atk_timer = atk_cd
+	atk_timer = atk_cd / game.team_attack_speed(team)
 	swing_t = 0.0
 	swing_hit_done = false
 	swing_target = t
@@ -419,12 +449,40 @@ func _swing_impact() -> void:
 		return
 	if t == null or not is_instance_valid(t) or not t.alive:
 		return
+	if blind_t > 0.0 and randf() < 0.5:
+		game.float_text(t.position + Vector3(0, 2.2, 0), "miss", Color(0.8, 0.8, 1.0))
+		return
 	if proj != "":
+		var mf: float = def.get("misfire", 0.0)
+		if mf > 0.0 and randf() < mf:
+			_misfire()
+			return
 		Projectile.fire(game, self, t, proj, current_damage(), splash)
 		return
 	if dist_to(t) > atk_range + 1.2:
 		return
 	deal_melee(t, current_damage(), false)
+
+
+## Hexbomber flask goes off in hand: hurts everyone nearby (friend and foe alike), and itself.
+func _misfire() -> void:
+	var p := position + Vector3(0, 1.2, 0)
+	Vfx.explosion(p, 1.6, Projectile.color_of(proj))
+	Audio.play("explosion", position, -10.0)
+	for e in game.query_units(p2(), maxf(splash, 1.5)):
+		if e.alive and e.team != Defs.TEAM_WILD:
+			e.take_damage(current_damage() * (0.35 if e == self else 0.5), self if e != self else null)
+	if team == Defs.TEAM_PLAYER and randf() < 0.3:
+		game.float_text(position + Vector3(0, 2.6, 0), "Oops!", Color(0.7, 1.0, 0.4))
+
+
+func apply_burn(dps: float, dur: float) -> void:
+	burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dps)
+	burn_t = maxf(burn_t, dur)
+
+
+func armor_total() -> float:
+	return maxf(0.0, super.armor_total() - armor_shred)
 
 
 func deal_melee(t: Entity, amount: float, crit: bool) -> void:
@@ -490,6 +548,10 @@ func take_damage(amount: float, src: Entity, crit := false) -> float:
 
 
 func _on_damaged(amount: float, src: Entity, crit: bool) -> void:
+	if src and is_instance_valid(src) and src is Unit and src.team != team:
+		var bn := game.team_burn(src.team)
+		if bn > 0.0:
+			apply_burn(bn / 3.0, 3.0)
 	_last_hit = amount / maxf(max_hp, 1.0) + (0.5 if crit else 0.0)
 	if rig and src and is_instance_valid(src):
 		rig.hit(p2() - src.p2(), _last_hit)
@@ -552,7 +614,7 @@ func _move_to(goal: Vector2, delta: float, arrive := 0.6, chase := false) -> boo
 	if dl < 0.001:
 		return true
 	dir /= dl
-	var spd := speed * (1.0 - slow_amt) * game.team_speed_mult(team)
+	var spd := speed * (1.0 - slow_amt) * game.team_speed_mult(team) * (1.4 if speed_boost_t > 0.0 else 1.0)
 	var desired := dir * spd
 	# separation (crowd steering)
 	var sep := Vector2.ZERO
@@ -625,7 +687,8 @@ func _gather(delta: float) -> void:
 				carry = 0
 				carry_type = rt
 			var before := int(carry)
-			carry += res_target.take(GATHER_RATE[rt] * delta)
+			var rate: float = GATHER_RATE[rt] * (float(def.get("stone_mult", 1.0)) if rt == "stone" else 1.0)
+			carry += res_target.take(rate * delta)
 			if int(carry) != before and int(carry) % 3 == 0:
 				Audio.play("chop" if rt == "timber" else "pick", position, -14.0)
 			if carry >= CARRY[rt] or not res_target.alive:

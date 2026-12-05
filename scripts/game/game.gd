@@ -23,6 +23,7 @@ var fx_root: Node3D
 var units: Array = []
 var buildings: Array = []
 var projectiles: Array = []
+var zones: Array = []          # lingering ability effects (Zones)
 var resources: Array = []
 var res_by_type := {"gold": [], "timber": [], "stone": [], "crystal": []}
 var teams := {}
@@ -260,7 +261,7 @@ func _build_terrain() -> void:
 	terrain_mat.set_shader_parameter("snow", 1.0 if biome.particles == "snow" else 0.0)
 	terrain_mat.set_shader_parameter("lava", 1.0 if biome.particles == "embers" else 0.0)
 	terrain_mat.set_shader_parameter("use_fog", not showcase)
-	terrain_mat.set_shader_parameter("flowers", 0.0 if biome.particles == "embers" else (0.4 if biome.particles == "snow" else 1.0))
+	terrain_mat.set_shader_parameter("flowers", biome.get("flowers", 0.0 if biome.particles == "embers" else (0.4 if biome.particles == "snow" else 1.0)))
 	mesh.surface_set_material(0, terrain_mat)
 	var t := MeshInstance3D.new()
 	t.mesh = mesh
@@ -277,6 +278,78 @@ func _build_terrain() -> void:
 	skirt.material_override = sm
 	skirt.position = Vector3(96, -1.5, 96)
 	add_child(skirt)
+	_build_horizon(sm)
+
+
+## Biome-specific surroundings beyond the playable square: a cloud sea with floating isles
+## (sky), a ring of titan bones (titan graveyard), cavern pillars and darkness (deep caverns).
+func _build_horizon(skirt_mat: StandardMaterial3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.seed_val + 99
+	var edge: String = biome.get("edge", "")
+	var marks: Array = biome.get("landmarks", [])
+	var ring_kind := ""
+	if edge == "clouds":
+		skirt_mat.albedo_color = Color(0.9, 0.94, 1.0)
+		_cliff_underside()
+		var clouds := [[], []]
+		for i in 90:
+			var a := rng.randf() * TAU
+			var r := rng.randf_range(110.0, 260.0)
+			var p := Vector3(96 + cos(a) * r, rng.randf_range(-16.0, -6.0), 96 + sin(a) * r)
+			clouds[i % 2].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.2, 2.6)), p))
+		for k in 2:
+			_mm(ModelFactory.prop_mesh("cloud", k), clouds[k], false)
+		ring_kind = "sky_isle"
+	elif biome.has("ceiling"):
+		skirt_mat.albedo_color = Color(0.03, 0.04, 0.07)
+		ring_kind = "cave_pillar"
+	elif not marks.is_empty():
+		ring_kind = marks[0]
+	if ring_kind == "":
+		return
+	for i in 26:
+		var a := i * TAU / 26.0 + rng.randf() * 0.15
+		var r := rng.randf_range(118.0, 170.0) if ring_kind != "cave_pillar" else rng.randf_range(104.0, 130.0)
+		var m := ModelFactory.mi(ModelFactory.prop_mesh(ring_kind, i % 3), false)
+		add_child(m)
+		var y := 0.0
+		var sc := rng.randf_range(2.0, 3.6)
+		if ring_kind == "sky_isle":
+			y = rng.randf_range(-4.0, 26.0)
+			sc = rng.randf_range(1.0, 2.6)
+		elif ring_kind == "cave_pillar":
+			y = -2.0
+			sc = rng.randf_range(2.6, 4.0)
+		m.position = Vector3(96 + cos(a) * r, y, 96 + sin(a) * r)
+		m.rotation.y = rng.randf() * TAU
+		m.scale = Vector3.ONE * sc
+
+
+## Rocky underside below the playable plateau so the island visibly floats over the cloud sea.
+func _cliff_underside() -> void:
+	var b := MeshBuilder.new()
+	b.mat = MeshBuilder.M_ROCK
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	for i in 64:
+		var t := i / 64.0
+		var side := i / 16
+		var f := fmod(t * 4.0, 1.0)
+		var p := Vector2(f * 192.0, 0.0)
+		match side:
+			1: p = Vector2(192.0, f * 192.0)
+			2: p = Vector2(192.0 - f * 192.0, 192.0)
+			3: p = Vector2(0.0, 192.0 - f * 192.0)
+		var toward := (Vector2(96, 96) - p).normalized()
+		for k in 3:
+			var depth := 6.0 + k * 9.0
+			var q := p + toward * (k * 9.0 + rng.randf() * 3.0)
+			var w := 14.0 - k * 2.5
+			b.cyl(Vector3(w, depth, w), Vector3(q.x, -depth * 0.5 - k * 6.0, q.y), Color(0.56, 0.52, 0.54).darkened(k * 0.08 + rng.randf() * 0.05), 0.55, Vector3(0, rng.randf() * TAU, 0), 7)
+	b.cyl(Vector3(150, 40, 150), Vector3(96, -34, 96), Color(0.42, 0.4, 0.44), 0.2, Vector3.ZERO, 10)
+	var m := ModelFactory.mi(b.build(ModelFactory.toon_mat_noline, ModelFactory.crystal_mats["cyan"]), false)
+	add_child(m)
 
 
 func _mm(mesh: Mesh, xforms: Array, shadows := true) -> MultiMeshInstance3D:
@@ -345,7 +418,7 @@ func _build_world() -> void:
 		var p: Vector2 = d.pos
 		m.position = Vector3(p.x, map.height_at(p.x, p.y), p.y)
 		m.rotation.y = d.rot
-		if d.kind == "torii":
+		if d.kind in ["torii", "sky_arch", "rib_gate", "stalag_gate"]:
 			for sx in [-1.0, 1.0]:
 				var off = Vector2(cos(d.rot), -sin(d.rot)) * 2.4 * sx
 				nav.block_circle(p + off, 0.5)
@@ -363,7 +436,7 @@ func _build_world() -> void:
 	var fx := [[], []]
 	var ferns := []
 	var bushes := [[], []]
-	var tries := 9000 if biome.particles != "embers" else 0
+	var tries := 0 if biome.particles == "embers" else (3500 if biome.has("ceiling") else 9000)
 	for i in tries:
 		var p := Vector2(rng.randf_range(4, 188), rng.randf_range(4, 188))
 		if nav.is_blocked(p) or map.slope_at(int(p.x), int(p.y)) > 0.35:
@@ -409,17 +482,37 @@ func _build_world() -> void:
 			pmat.albedo_color = Color(1.0, 0.55, 0.2, 1.0)
 			pmat.emission_enabled = true
 			pmat.emission = Color(1.0, 0.4, 0.1)
+		"motes":
+			pmat.albedo_color = Color(1.0, 1.0, 1.0, 0.55)
+			q.size = Vector2(0.9, 0.06)
+		"ash":
+			pmat.albedo_color = Color(0.78, 0.74, 0.7, 0.8)
+		"spores":
+			pmat.albedo_color = Color(0.5, 1.0, 0.9, 1.0)
+			pmat.emission_enabled = true
+			pmat.emission = Color(0.3, 1.0, 0.85)
+			q.size = Vector2(0.14, 0.14)
 	particles.material_override = pmat
 	particles.amount = 260
 	particles.lifetime = 9.0
 	particles.preprocess = 9.0
 	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	particles.emission_box_extents = Vector3(45, 1, 45)
-	particles.direction = Vector3(0.6, -1, 0.3) if biome.particles != "embers" else Vector3(0.2, 1, 0.1)
+	var rising: bool = biome.particles in ["embers", "spores"]
+	particles.direction = Vector3(0.6, -1, 0.3) if not rising else Vector3(0.2, 1, 0.1)
+	if biome.particles == "motes":
+		particles.direction = Vector3(1, -0.05, 0.4)
 	particles.spread = 25.0
-	particles.gravity = Vector3(0.4, -0.6, 0.2) if biome.particles != "embers" else Vector3(0, 0.6, 0)
+	particles.gravity = Vector3(0.4, -0.6, 0.2) if not rising else Vector3(0, 0.6 if biome.particles == "embers" else 0.15, 0)
+	if biome.particles == "motes":
+		particles.gravity = Vector3(1.5, 0, 0.6)
+	elif biome.particles == "ash":
+		particles.gravity = Vector3(0.2, -0.3, 0.1)
 	particles.initial_velocity_min = 1.0
 	particles.initial_velocity_max = 2.5
+	if biome.particles == "motes":
+		particles.initial_velocity_min = 6.0
+		particles.initial_velocity_max = 10.0
 	particles.angular_velocity_min = -180
 	particles.angular_velocity_max = 180
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -596,6 +689,7 @@ func _process(delta: float) -> void:
 			projectiles.remove_at(i)
 		else:
 			i += 1
+	Zones.update(self, delta)
 	for ai in ais:
 		ai.update(delta)
 	_update_encounters(delta)
@@ -606,7 +700,7 @@ func _process(delta: float) -> void:
 		_update_fog()
 	if particles and camera:
 		var fp := rts.focus if not possession.active else possession.unit_pos()
-		particles.position = Vector3(fp.x, 18.0 if biome.particles != "embers" else 0.0, fp.z)
+		particles.position = Vector3(fp.x, 18.0 if not (biome.particles in ["embers", "spores"]) else 0.0, fp.z)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 2.5)
 	_win_t -= delta
@@ -816,7 +910,7 @@ func supply_cap(t: int) -> int:
 func supply_used(t: int) -> int:
 	var s: int = teams[t].get("reserved", 0)
 	for u in units:
-		if u.alive and u.team == t:
+		if u.alive and u.team == t and not u.is_summon:
 			s += int(u.def.get("supply", 0))
 	return s
 
@@ -879,6 +973,16 @@ func research_queued(t: int, id: String) -> bool:
 	return false
 
 
+## True when a research can no longer be started (done, queued, or excluded by a sibling rune).
+func research_blocked(t: int, id: String) -> bool:
+	if has_research(t, id) or research_queued(t, id):
+		return true
+	for x in Defs.RESEARCH[id].get("excludes", []):
+		if has_research(t, x) or research_queued(t, x):
+			return true
+	return false
+
+
 func complete_research(t: int, id: String) -> void:
 	teams[t].research[id] = true
 	if t == Defs.TEAM_PLAYER:
@@ -910,9 +1014,19 @@ func team_armor_bonus(t: int) -> float:
 	if not teams.has(t):
 		return 0.0
 	var a := 2.0 if teams[t].research.get("plate", false) else 0.0
+	if teams[t].research.get("rune_ward", false):
+		a += 3.0
 	if teams[t].get("blessing", "") == "ward" and teams[t].get("blessing_t", 0.0) > 0:
 		a += 3.0
 	return a
+
+
+func team_attack_speed(t: int) -> float:
+	return 1.2 if teams.has(t) and teams[t].research.get("rune_fury", false) else 1.0
+
+
+func team_burn(t: int) -> float:
+	return 12.0 if teams.has(t) and teams[t].research.get("rune_ember", false) else 0.0
 
 
 func team_speed_mult(t: int) -> float:
@@ -1106,6 +1220,11 @@ func nearest_creep_camp(p: Vector2) -> Vector2:
 
 # ====================================================================== events
 func on_unit_died(u: Unit, killer: Entity) -> void:
+	if u.is_summon:
+		u.death_t = 6.5   # illusions dissolve quickly
+		if rts:
+			rts.on_unit_removed(u)
+		return
 	if teams.has(u.team) and teams[u.team].has("stats"):
 		teams[u.team].stats.lost += 1
 	if killer and teams.has(killer.team) and teams[killer.team].has("stats"):
@@ -1126,22 +1245,46 @@ func on_unit_died(u: Unit, killer: Entity) -> void:
 		teams[u.team].hero_revive = 35.0
 		teams[u.team].hero_snapshot = {"level": u.level, "max_hp": u.max_hp, "dmg": u.dmg, "armor": u.armor, "max_mana": u.max_mana, "xp": u.xp, "inventory": u.inventory.duplicate(), "bonus_dmg": u.bonus_dmg}
 		if u.team == Defs.TEAM_PLAYER:
-			notify("%s has fallen! She will return in 35 seconds." % u.display_name() if u.def_id == "seraphine" else "%s has fallen! He will return in 35 seconds." % u.display_name(), Color(1, 0.5, 0.4))
+			notify("%s has fallen! %s will return in 35 seconds." % [u.display_name(), u.def.get("pronoun", "They")], Color(1, 0.5, 0.4))
 	if u.def_id == "guardian":
 		_boss_defeated(killer)
+	_death_harvest(u)
 	if possession and possession.active and possession.unit == u:
 		possession.on_unit_died()
 	if rts:
 		rts.on_unit_removed(u)
 
 
+## Faction twists fed by deaths: Mirefang scavenge gold from any corpse near their warbands,
+## and Abyssal soul-wells drink nearby deaths as aether.
+func _death_harvest(u: Unit) -> void:
+	if u.is_summon:
+		return
+	var worth := 4.0 + 4.0 * float(u.def.get("supply", 1))
+	var given := {}
+	for e in query_units(u.p2(), 18.0):
+		if e == u or not e.alive or given.has(e.team) or e.team == u.team:
+			continue
+		if not teams.has(e.team) or not teams[e.team].has("res") or faction_of(e.team) != "mire":
+			continue
+		given[e.team] = true
+		add_res(e.team, "g", worth)
+		if e.team == Defs.TEAM_PLAYER:
+			float_text(u.position + Vector3(0, 1.6, 0), "+%d" % int(worth), Color(0.8, 0.95, 0.4))
+	for b in buildings:
+		if b.alive and b.complete and b.def_id == "soulwell" and not given.has(-b.team) and b.p2().distance_to(u.p2()) < 14.0:
+			given[-b.team] = true
+			add_res(b.team, "a", 2.0 + float(u.def.get("supply", 1)))
+			Vfx.beam(u.position + Vector3(0, 1.0, 0), b.position + Vector3(0, 3.0, 0), Color(0.9, 0.3, 0.4))
+
+
 func _boss_defeated(killer: Entity) -> void:
-	var t := killer.team if killer else 0
+	var t := killer.team if killer and is_instance_valid(killer) else 0
 	if not teams.has(t) or not teams[t].has("heart"):
 		return
 	teams[t].heart = true
 	add_res(t, "g", 400)
-	var h: Unit = teams[t].hero
+	var h = teams[t].hero
 	if h and is_instance_valid(h) and h.alive:
 		h.add_item("starfall_scroll")
 	Vfx.pillar(Vector3(map.boss_pos.x, ground_height(map.boss_pos), map.boss_pos.y), Color(0.85, 0.5, 1.0), 2.5, 4.0, 40.0)
@@ -1234,7 +1377,7 @@ func _update_encounters(delta: float) -> void:
 				c.node.queue_free()
 				add_res(u.team, "g", 250)
 				add_res(u.team, "a", 120)
-				var h: Unit = teams[u.team].hero
+				var h = teams[u.team].hero
 				var got_item := false
 				if h and is_instance_valid(h) and h.alive:
 					got_item = h.add_item("charm")

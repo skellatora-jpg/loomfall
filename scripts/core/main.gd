@@ -183,6 +183,34 @@ func goto_campaign() -> void:
 
 
 # ------------------------------------------------------------------ screenshot hook (dev)
+## Dev review: line up one of every unit (or every building) of faction `pf` on open ground.
+func _shot_lineup(pf: String, blds: bool) -> void:
+	var hq := game.hq_of(Defs.TEAM_PLAYER)
+	var c := hq.p2() + (Vector2(96, 96) - hq.p2()).normalized() * 26.0 if hq else Vector2(96, 96)
+	var i := 0
+	if blds:
+		for id in Defs.BUILDINGS:
+			if Defs.BUILDINGS[id].get("faction", "") != pf:
+				continue
+			var p := c + Vector2((i % 3) * 13.0 - 13.0, int(i / 3) * 13.0 - 6.0)
+			game.place_building(id, Defs.TEAM_PLAYER, p, true)
+			i += 1
+		game.rts.dist = 58.0
+	else:
+		for id in Defs.UNITS:
+			var d: Dictionary = Defs.UNITS[id]
+			if d.get("faction", "") != pf:
+				continue
+			var p := c + Vector2((i % 4) * 3.2 - 4.8, int(i / 4) * 3.4 - 3.4)
+			var u := game.spawn_unit(id, Defs.TEAM_PLAYER, game.nav.nearest_free(p, 6))
+			u.rotation.y = game.rts.yaw + PI
+			i += 1
+		game.rts.dist = 20.0
+	game.rts.focus = Vector3(c.x, game.ground_height(c) + 1.5, c.y)
+	game.fog.reveal_all()
+
+
+
 ## --shot=<out.png> [--biome=x] [--pf=x] [--af=x] [--possess] [--cam=x,z,zoom]: start a skirmish, wait, save a frame.
 func _shot(out: String) -> void:
 	var biome := "sanctuary"
@@ -201,10 +229,20 @@ func _shot(out: String) -> void:
 			possess = true
 		elif a.begins_with("--wait="):
 			wait = float(a.substr(7))
+	var lineup := OS.get_cmdline_user_args().has("--lineup")
+	var blds := OS.get_cmdline_user_args().has("--buildings")
 	await start_skirmish({"seed": 777, "biome": biome, "density": "normal", "player_faction": pf, "ai_faction": af, "difficulty": "knight"})
 	await get_tree().create_timer(1.0).timeout
 	if possess:
 		game.rts.possess_random()
+	if lineup or blds:
+		_shot_lineup(pf, blds)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--cam="):
+			var v := a.substr(6).split(",")
+			game.rts.focus = Vector3(float(v[0]), 0.0, float(v[1]))
+			game.rts.dist = float(v[2])
+			game.fog.reveal_all()
 	await get_tree().create_timer(wait).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out)

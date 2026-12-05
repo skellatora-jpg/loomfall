@@ -17,6 +17,7 @@ var team := 0
 var arc := 0.0
 var start := Vector3.ZERO
 var dist_total := 1.0
+var _spinner: Node3D
 
 static var _mats := {}
 
@@ -39,7 +40,35 @@ static func color_of(k: String) -> Color:
 		"orb": return Color(0.45, 0.85, 1.0)
 		"hellbolt": return Color(1.0, 0.35, 0.2)
 		"star": return Color(1.0, 0.9, 0.5)
+		"wisp": return Color(0.7, 1.0, 0.8)
+		"bomb": return Color(0.9, 0.4, 1.0)
+		"spore": return Color(0.6, 1.0, 0.3)
+		"axe": return Color(0.6, 0.85, 1.0)
+		"boulder": return Color(1.0, 0.6, 0.25)
 	return Color.WHITE
+
+
+## Physical (non-glowing) projectiles get a toon mesh and a lob.
+static func is_physical(k: String) -> bool:
+	return k in ["bomb", "axe", "boulder"]
+
+
+static func _speed(k: String, aimed: bool) -> float:
+	match k:
+		"arrow": return 46.0 if aimed else 34.0
+		"bomb": return 20.0 if aimed else 16.0
+		"boulder": return 22.0 if aimed else 17.0
+		"axe": return 30.0 if aimed else 24.0
+	return 30.0 if aimed else 22.0
+
+
+static func _arc(k: String) -> float:
+	match k:
+		"arrow": return 2.0
+		"bomb": return 9.0
+		"boulder": return 7.0
+		"axe": return 2.5
+	return 0.6
 
 
 static func fire(g: Game, s: Unit, t: Entity, k: String, d: float, spl: float) -> Projectile:
@@ -58,15 +87,15 @@ static func fire_from(g: Game, s: Entity, from: Vector3, t: Entity, k: String, d
 	p.kind = k
 	p.dmg = d
 	p.splash = spl
-	p.spd = 34.0 if k == "arrow" else 22.0
-	p.arc = 2.0 if k == "arrow" else 0.6
+	p.spd = _speed(k, false)
+	p.arc = _arc(k)
 	g.fx_root.add_child(p)
 	p.position = from
 	p.start = from
 	p.dist_total = maxf(1.0, from.distance_to(t.position))
 	p._build()
 	g.projectiles.append(p)
-	Audio.play("bow" if k == "arrow" else "cast", from, -10.0)
+	Audio.play("bow" if k in ["arrow", "axe"] else ("swing" if is_physical(k) else "cast"), from, -10.0)
 	return p
 
 
@@ -80,7 +109,7 @@ static func fire_dir(g: Game, s: Entity, from: Vector3, direction: Vector3, k: S
 	p.dmg = d
 	p.splash = spl
 	p.crit = is_crit
-	p.spd = 46.0 if k == "arrow" else 30.0
+	p.spd = _speed(k, true)
 	g.fx_root.add_child(p)
 	p.position = from
 	p._build()
@@ -93,6 +122,23 @@ func _build() -> void:
 	var c := color_of(kind)
 	var head := MeshInstance3D.new()
 	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if is_physical(kind):
+		head.mesh = ModelFactory.projectile_mesh(kind)
+		add_child(head)
+		_spinner = head
+		if kind != "axe":
+			var tr := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.22
+			sm.height = 0.44
+			sm.radial_segments = 6
+			sm.rings = 3
+			tr.mesh = sm
+			tr.position.z = 0.5
+			tr.scale = Vector3(1, 1, 2.2)
+			tr.material_override = _mat(c * 0.5)
+			add_child(tr)
+		return
 	if kind == "arrow":
 		var b := BoxMesh.new()
 		b.size = Vector3(0.06, 0.06, 0.9)
@@ -122,6 +168,8 @@ func update(delta: float) -> bool:
 	life -= delta
 	if life <= 0.0:
 		return false
+	if _spinner:
+		_spinner.rotate_x(-delta * (18.0 if kind == "axe" else 6.0))
 	if target != null:
 		if not is_instance_valid(target) or not target.alive:
 			target = null
@@ -137,7 +185,7 @@ func update(delta: float) -> bool:
 			dir = to / dl
 			# gentle arc
 			var prog := 1.0 - clampf(position.distance_to(aim) / dist_total, 0.0, 1.0)
-			var up := Vector3.UP * arc * cos(prog * PI) * 0.5
+			var up := Vector3.UP * arc * cos(prog * PI) * (0.5 if arc < 3.0 else 0.9 * clampf(dist_total / 10.0, 0.4, 1.4))
 			look_at(position + dir + up * 0.1, Vector3.UP)
 			position += (dir * spd + up) * delta
 			return true
@@ -167,7 +215,9 @@ func _hit(e: Entity) -> void:
 		(e as Unit).slow_amt = slow
 		(e as Unit).slow_t = 2.5
 	Vfx.sparks(position, c, 10 if not crit else 18)
-	Audio.play("arrow_hit" if kind == "arrow" else "magic_hit", position, -8.0)
+	Audio.play("arrow_hit" if kind in ["arrow", "axe"] else ("explosion" if kind == "bomb" else "magic_hit"), position, -8.0 if kind != "bomb" else -14.0)
+	if kind == "bomb" or kind == "boulder":
+		Vfx.explosion(position, maxf(splash, 1.2) * 0.5, c)
 	if crit:
 		game.hitstop(0.06)
 	if splash > 0.0:
@@ -177,5 +227,5 @@ func _hit(e: Entity) -> void:
 func _splash_at(p: Vector3, skip: Entity) -> void:
 	Vfx.ring(p, splash, color_of(kind))
 	for o in game.query_units(Vector2(p.x, p.z), splash):
-		if o != skip and o.alive and o.team != team and o.team != Defs.TEAM_WILD:
+		if o != skip and o.alive and game.hostile(o.team, team) and o.team != Defs.TEAM_WILD:
 			o.take_damage(dmg * 0.5, src if is_instance_valid(src) else null)

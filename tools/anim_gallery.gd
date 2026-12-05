@@ -7,6 +7,7 @@ const QUADS := ["stag", "stalker", "tortoise"]
 const COLS := 7
 
 var out_dir := "/tmp"
+var only_models: Array = []   # --models=a,b,c (optional)
 
 
 func _initialize() -> void:
@@ -15,7 +16,12 @@ func _initialize() -> void:
 		out_dir = args[0]
 	var anims: Array = ["walk", "run", "idle", "attack", "shoot", "cast", "work", "block", "death", "roll", "stagger", "quad_walk", "quad_attack", "quad_death", "quad_run"]
 	if args.size() > 1:
-		anims = args.slice(1)
+		anims = []
+		for x in args.slice(1):
+			if x.begins_with("--models="):
+				only_models = x.trim_prefix("--models=").split(",")
+			else:
+				anims.append(x)
 	ModelFactory.init()
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -48,6 +54,8 @@ func _run(anims: Array) -> void:
 
 func _sheet(a: String) -> void:
 	var models: Array = QUADS if a.begins_with("quad") else BIPEDS
+	if not only_models.is_empty():
+		models = only_models
 	for m in models:
 		var holder := Node3D.new()
 		root.add_child(holder)

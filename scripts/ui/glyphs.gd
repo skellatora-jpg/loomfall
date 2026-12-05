@@ -55,6 +55,20 @@ static func draw(ci: CanvasItem, name: String, r: Rect2, col: Color) -> void:
 				var l := 0.85 if i % 2 == 0 else 0.55
 				ci.draw_line(c, c + Vector2(cos(a), sin(a)) * s * l, col, w)
 			ci.draw_circle(c, s * 0.32, Color(1, 0.95, 0.6) if name == "sun" else Color(0.6, 1, 1))
+		"leaf":
+			var pts := []
+			for i in 21:
+				var t := i / 20.0
+				pts.append(c + Vector2(-0.55 + t * 1.1, -0.55 + t * 1.1) * s + Vector2(1, -1).normalized() * sin(t * PI) * s * 0.42)
+			for i in 21:
+				var t := 1.0 - i / 20.0
+				pts.append(c + Vector2(-0.55 + t * 1.1, -0.55 + t * 1.1) * s - Vector2(1, -1).normalized() * sin(t * PI) * s * 0.42)
+			_poly(ci, pts, Color(0.45, 0.85, 0.4))
+			ci.draw_line(c + Vector2(-0.75, -0.75) * s, c + Vector2(0.45, 0.45) * s, Color(0.2, 0.45, 0.2), w * 0.7)
+			for k in 3:
+				var b := c + Vector2(-0.3 + k * 0.25, -0.3 + k * 0.25) * s
+				ci.draw_line(b, b + Vector2(0.22, -0.05) * s, Color(0.2, 0.45, 0.2), w * 0.45)
+				ci.draw_line(b, b + Vector2(-0.05, 0.22) * s, Color(0.2, 0.45, 0.2), w * 0.45)
 		"lance":
 			ci.draw_line(c + Vector2(-0.75, 0.75) * s, c + Vector2(0.75, -0.75) * s, Color(0.5, 1, 1), w * 2.2)
 			ci.draw_line(c + Vector2(-0.75, 0.75) * s, c + Vector2(0.75, -0.75) * s, Color.WHITE, w * 0.8)

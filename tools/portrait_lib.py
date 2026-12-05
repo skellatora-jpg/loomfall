@@ -148,7 +148,14 @@ def _shift(m, dx, dy):
 
 
 def m_blur(m, r):
-    return m.filter(ImageFilter.GaussianBlur(r * SS))
+    box = m.getbbox()
+    if not box:
+        return m
+    pad = int(r * SS * 3) + 2
+    bx = (max(box[0] - pad, 0), max(box[1] - pad, 0), min(box[2] + pad, W), min(box[3] + pad, W))
+    out = new_mask()
+    out.paste(m.crop(bx).filter(ImageFilter.GaussianBlur(r * SS)), bx[:2])
+    return out
 
 
 def m_grow(m, r):
@@ -200,19 +207,34 @@ def rgrad(c0, c1, cx, cy, r):
 class Canvas:
     def __init__(self, bg=(20, 16, 30)):
         self.img = solid(bg)
+        self.sil = None
 
     def fill(self, mask, fill, alpha=1.0):
-        if isinstance(fill, Image.Image):
-            src = fill
-        else:
-            src = solid(fill)
+        box = mask.getbbox()
+        if not box:
+            return
+        mk = mask.crop(box)
         if alpha < 1.0:
-            mask = m_scale(mask, alpha)
-        self.img = Image.composite(src, self.img, mask)
+            mk = m_scale(mk, alpha)
+        if isinstance(fill, Image.Image):
+            src = fill.crop(box)
+        else:
+            src = Image.new("RGB", mk.size, rgb(fill))
+        region = self.img.crop(box)
+        self.img.paste(Image.composite(src, region, mk), box[:2])
 
     def ink(self, mask, width=2.2, color=INK, alpha=1.0):
-        edge = m_sub(m_grow(mask, width), mask)
-        self.fill(edge, color, alpha)
+        box = mask.getbbox()
+        if not box:
+            return
+        pad = int(width * SS) + 4
+        bx = (max(box[0] - pad, 0), max(box[1] - pad, 0), min(box[2] + pad, W), min(box[3] + pad, W))
+        mk = mask.crop(bx)
+        edge = ImageChops.subtract(m_grow(mk, width), mk)
+        if alpha < 1.0:
+            edge = m_scale(edge, alpha)
+        region = self.img.crop(bx)
+        self.img.paste(Image.composite(Image.new("RGB", mk.size, rgb(color)), region, edge), bx[:2])
 
     def shape(self, mask, fill, width=2.2, color=INK):
         """Fill + outline in one go."""

@@ -407,11 +407,13 @@ func _pick_variant(a: String) -> String:
 		"slam":
 			return "slam"
 		"shoot":
-			return "bow"
+			if offhand == "bow":
+				return "bow"
+			return "cast_staff" if weapon == "staff" else "overhead"
 		"cast":
 			return "cast_staff" if weapon == "staff" else "cast_hands"
 	# melee
-	var two_hand := weapon == "greatsword" or weapon == "club" or weapon == "pillar"
+	var two_hand := weapon in ["greatsword", "club", "pillar", "hammer", "branch"]
 	if weapon == "pillar":
 		return "slam" if randf() < 0.4 else "heavy_over"
 	if weapon == "staff":
@@ -473,11 +475,11 @@ func _stance(p: PackedFloat32Array, alert: float) -> void:
 		"staff":
 			ar = Vector3(0.12, 0.15, 0.15); er = 1.45     # planted upright
 	match offhand:
-		"shield", "tower_shield", "spiked_shield":
+		"shield", "tower_shield", "spiked_shield", "rune_shield":
 			al = Vector3(0.18, 0.2, 0.14); el = 0.55
 		"bow":
 			al = Vector3(0.3, -0.1, 0.15); el = 0.55
-	if weapon == "greatsword" or weapon == "club":
+	if weapon in ["greatsword", "club", "hammer", "branch"]:
 		pass
 	# combat-ready guard
 	if alert > 0.0:
@@ -497,12 +499,12 @@ func _stance(p: PackedFloat32Array, alert: float) -> void:
 		var gal := al
 		var gel := el
 		match offhand:
-			"shield", "tower_shield", "spiked_shield":
+			"shield", "tower_shield", "spiked_shield", "rune_shield":
 				gal = Vector3(0.85, 0.45, 0.25); gel = 1.25
 			"bow":
 				gal = Vector3(0.75, -0.3, 0.15); gel = 0.5
 			_:
-				if weapon == "greatsword" or weapon == "club":
+				if weapon in ["greatsword", "club", "hammer", "branch"]:
 					gal = Vector3(0.9, 0.85, -0.05); gel = 1.05   # second hand on the hilt
 				else:
 					gal = Vector3(0.45, 0.2, 0.3); gel = 1.0
@@ -594,13 +596,13 @@ func _biped(delta: float) -> void:
 		var arm_amp := lerpf(0.42, 0.7, run) * gait_w
 		var r_amp := arm_amp
 		var l_amp := arm_amp
-		if weapon in ["greatsword", "club", "pick", "pillar"]:
+		if weapon in ["greatsword", "club", "pick", "pillar", "hammer", "branch"]:
 			r_amp *= 0.15
 		elif weapon == "staff":
 			r_amp *= 0.5
-		elif weapon in ["sword", "crystal_sword", "axe"]:
+		elif weapon in ["sword", "crystal_sword", "axe", "dagger", "sickle", "flask"]:
 			r_amp *= 0.55
-		if offhand in ["shield", "tower_shield", "spiked_shield"]:
+		if offhand in ["shield", "tower_shield", "spiked_shield", "rune_shield"]:
 			l_amp *= 0.35
 		p[ARX] += c * r_amp
 		p[ALX] += -c * l_amp
@@ -688,7 +690,7 @@ func _biped(delta: float) -> void:
 
 
 func _block_pose(p: PackedFloat32Array) -> void:
-	if offhand in ["shield", "tower_shield", "spiked_shield"]:
+	if offhand in ["shield", "tower_shield", "spiked_shield", "rune_shield"]:
 		p[ALX] = 0.95; p[ALY] = 0.6; p[ALZ] = 0.3; p[EL] = 1.4
 		p[ARX] = 0.65; p[ARY] = -0.3; p[ARZ] = 0.45; p[ER] = 1.45
 	else:
@@ -983,7 +985,7 @@ func _quad(delta: float) -> void:
 		"attack", "slam":
 			var t := anim_t
 			match model:
-				"stalker":   # crouch, pounce, bite, land
+				"stalker", "wartoad":   # crouch, pounce, bite, land
 					if t < 0.42:
 						var k := _e(t / 0.42)
 						body_y -= 0.22 * k

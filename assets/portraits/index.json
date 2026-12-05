@@ -1,0 +1,81 @@
+{
+ "size": 384,
+ "mouth_box": [
+  156,
+  216,
+  228,
+  271
+ ],
+ "expressions": [
+  "neutral",
+  "happy",
+  "angry",
+  "sad",
+  "scared",
+  "shocked",
+  "determined",
+  "smirk"
+ ],
+ "characters": {
+  "seraphine": {
+   "name": "Seraphine Valcrest",
+   "title": "Dawnblade Paladin"
+  },
+  "oren": {
+   "name": "Archmagister Oren Hale",
+   "title": "Solar Astronomer"
+  },
+  "tamsin": {
+   "name": "Tamsin Rook",
+   "title": "Spellblade Vanguard"
+  },
+  "ilyrael": {
+   "name": "Ilyrael Thornsong",
+   "title": "Wind-Weaver"
+  },
+  "neve": {
+   "name": "Neve of the Mists",
+   "title": "Illusionist"
+  },
+  "barkhollow": {
+   "name": "Old Barkhollow",
+   "title": "Elder Treant"
+  },
+  "vharok": {
+   "name": "Vharok the Unbound",
+   "title": "Obsidian Warlord"
+  },
+  "sallow": {
+   "name": "Mother Sallow",
+   "title": "Soul-Midwife"
+  },
+  "kezrith": {
+   "name": "Kezrith",
+   "title": "Rift-Herald"
+  },
+  "grizzleguts": {
+   "name": "Grizzleguts Pox",
+   "title": "Hex-Bomb Chemist"
+  },
+  "morra": {
+   "name": "Queen Morra Toadcrown",
+   "title": "Beast Queen"
+  },
+  "skint": {
+   "name": "Skint",
+   "title": "Scavenger-Scout"
+  },
+  "brunhild": {
+   "name": "Thane Brunhild Ashanvil",
+   "title": "Geomancer-Thane"
+  },
+  "dorrik": {
+   "name": "Dorrik Saltbeard",
+   "title": "Rune-Shield Captain"
+  },
+  "grandfather_stone": {
+   "name": "Grandfather Stone",
+   "title": "Bound Ancestor"
+  }
+ }
+}
