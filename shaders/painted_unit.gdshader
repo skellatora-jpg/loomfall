@@ -8,7 +8,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disabl
 uniform sampler2D mask_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 team_color : source_color = vec4(1.0);
 uniform vec4 shadow_tint : source_color = vec4(0.42, 0.40, 0.68, 1.0);
-uniform float rim_strength = 0.2;
+uniform float rim_strength = 0.1;
 uniform float glow_boost = 2.2;
 
 void fragment() {
