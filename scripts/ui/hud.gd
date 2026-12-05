@@ -158,6 +158,9 @@ func _build_console() -> void:
 	mp.size = Vector2(262, 258)
 	mp.mouse_filter = Control.MOUSE_FILTER_STOP
 	console.add_child(mp)
+	var shop := ShopPanel.new()
+	root.add_child(shop)
+	shop.setup(game)
 	minimap = Minimap.new()
 	mp.add_child(minimap)
 	minimap.setup(game)
@@ -482,7 +485,7 @@ func show_end(win: bool, reason := "") -> void:
 		var b2 := Button.new()
 		b2.text = "Campaign Map"
 		b2.theme_type_variation = "BigButton"
-		b2.pressed.connect(_quit_to_campaign)
+		b2.pressed.connect(_quit_to_campaign.bind(win))
 		hb.add_child(b2)
 	else:
 		var b := Button.new()
@@ -498,9 +501,9 @@ func _mission_next(win: bool) -> void:
 	Main.I.mission_finished(game.config.mission, win, true)
 
 
-func _quit_to_campaign() -> void:
+func _quit_to_campaign(win: bool) -> void:
 	Audio.play("click")
-	Main.I.mission_finished(game.config.mission, false, false)
+	Main.I.mission_finished(game.config.mission, win, false)
 
 
 # ---------------------------------------------------------------------- per frame

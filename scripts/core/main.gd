@@ -29,6 +29,9 @@ func _ready() -> void:
 	if "--autotest" in OS.get_cmdline_user_args():
 		_autotest()
 		return
+	if "--campaigntest" in OS.get_cmdline_user_args():
+		_campaign_test()
+		return
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			_shot(a.substr(7))
@@ -161,12 +164,55 @@ func _autotest() -> void:
 	get_tree().quit()
 
 
+## Headless: start every campaign mission (or --only=id), run it for a while with an AI playing
+## the player side, and report objective state. Catches script errors in mission data.
+func _campaign_test() -> void:
+	fade.color.a = 0.0
+	loading.visible = false
+	var only := ""
+	var secs := 90.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
+		elif a.begins_with("--secs="):
+			secs = float(a.substr(7))
+	Engine.time_scale = 4.0
+	for m in Missions.all():
+		if only != "" and m.id != only:
+			continue
+		game = Game.new()
+		add_child(game)
+		game.start(Campaign.build_config(m.id))
+		if not m.get("no_base", []).has(Defs.TEAM_PLAYER):
+			var ai := AIPlayer.new()
+			ai.setup(game, Defs.TEAM_PLAYER, m.slots[0][1], "warlord")
+			game.ais.append(ai)
+		while game.time < secs and not game.game_over:
+			await get_tree().process_frame
+			if game.director and game.director.dialogue.busy():
+				game.director.dialogue.advance()
+		var st := []
+		for o in game.director.objectives:
+			st.append("%s:%s%s" % [o.id, "done" if o.done else ("FAIL" if o.failed else "open"), (" " + o.prog) if o.prog != "" else ""])
+		print("[campaign] %s %-34s t=%.0f units=%d over=%s %s" % [m.id, m.title, game.time, game.units.size(), str(game.game_over), ", ".join(st)])
+		game.queue_free()
+		game = null
+		await get_tree().process_frame
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	print("[campaign] done")
+	get_tree().quit()
+
+
 # ------------------------------------------------------------------ campaign flow
 func mission_finished(mission_id: String, win: bool, advance: bool) -> void:
 	if win:
 		Campaign.mark_complete(mission_id)
 	if advance and not win:
 		start_mission(mission_id)
+		return
+	if advance and win and Campaign.next_of(mission_id) != "" and not Missions.get_mission(mission_id).get("secret", false):
+		start_mission(Campaign.next_of(mission_id))
 		return
 	goto_campaign()
 
@@ -197,15 +243,27 @@ func _shot_lineup(pf: String, blds: bool) -> void:
 			i += 1
 		game.rts.dist = 58.0
 	else:
-		for id in Defs.UNITS:
-			var d: Dictionary = Defs.UNITS[id]
-			if d.get("faction", "") != pf:
-				continue
+		var ids: Array = []
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--units="):     # explicit list; alternates player / enemy team colours
+				ids = Array(a.substr(8).split(","))
+		var explicit := not ids.is_empty()
+		if not explicit:
+			for id in Defs.UNITS:
+				if Defs.UNITS[id].get("faction", "") == pf:
+					ids.append(id)
+		var centroid := Vector2.ZERO
+		for id in ids:
 			var p := c + Vector2((i % 4) * 3.2 - 4.8, int(i / 4) * 3.4 - 3.4)
-			var u := game.spawn_unit(id, Defs.TEAM_PLAYER, game.nav.nearest_free(p, 6))
+			var t := Defs.TEAM_PLAYER if not explicit or i % 2 == 0 else Defs.TEAM_AI
+			var u := game.spawn_unit(id, t, game.nav.nearest_free(p, 6))
+			u.issue({"type": "hold"})
 			u.rotation.y = game.rts.yaw + PI
+			centroid += u.p2() / ids.size()
 			i += 1
-		game.rts.dist = 20.0
+		game.rts.dist = 13.0 if explicit else 20.0
+		if explicit:
+			c = centroid
 	game.rts.focus = Vector3(c.x, game.ground_height(c) + 1.5, c.y)
 	game.fog.reveal_all()
 
@@ -231,7 +289,14 @@ func _shot(out: String) -> void:
 			wait = float(a.substr(7))
 	var lineup := OS.get_cmdline_user_args().has("--lineup")
 	var blds := OS.get_cmdline_user_args().has("--buildings")
-	await start_skirmish({"seed": 777, "biome": biome, "density": "normal", "player_faction": pf, "ai_faction": af, "difficulty": "knight"})
+	var mission := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--mission="):
+			mission = a.substr(10)
+	if mission != "":
+		await start_skirmish(Campaign.build_config(mission))
+	else:
+		await start_skirmish({"seed": 777, "biome": biome, "density": "normal", "player_faction": pf, "ai_faction": af, "difficulty": "knight"})
 	await get_tree().create_timer(1.0).timeout
 	if possess:
 		game.rts.possess_random()

@@ -23,7 +23,9 @@ var fx_root: Node3D
 var units: Array = []
 var buildings: Array = []
 var projectiles: Array = []
-var zones: Array = []          # lingering ability effects (Zones)
+var zones: Array = []
+var merchants: Array = []
+var director: MissionDirector = null          # lingering ability effects (Zones)
 var resources: Array = []
 var res_by_type := {"gold": [], "timber": [], "stone": [], "crystal": []}
 var teams := {}
@@ -110,7 +112,13 @@ func start(cfg: Dictionary) -> void:
 		hud.setup(self)
 		_update_fog()
 		notify("%s — %s" % [biome.name, biome.subtitle], Color(1.0, 0.9, 0.6))
-		notify("Gather, build, and destroy the enemy's buildings. Press F to possess a soldier.", Color(0.8, 0.95, 1.0))
+		if cfg.has("script"):
+			director = MissionDirector.new()
+			director.name = "Director"
+			add_child(director)
+			director.setup(self, cfg.script)
+		else:
+			notify("Gather, build, and destroy the enemy's buildings. Press F to possess a soldier.", Color(0.8, 0.95, 1.0))
 	Audio.music("music_battle" if not showcase else "music_menu")
 
 
@@ -568,6 +576,11 @@ func _build_encounters() -> void:
 	# captive cage
 	var cage := place_building("cage", Defs.TEAM_CREEP, map.cage_pos, true)
 	cage.rotation.y = PI * 0.25
+	# wandering merchants, mirrored so both sides are equally far
+	for mp in [Vector2(70, 70), Vector2(122, 122)]:
+		var mb := place_building("merchant", Defs.TEAM_CREEP, nav.nearest_free(mp, 12), true)
+		mb.rotation.y = PI * 0.25
+		merchants.append(mb)
 	# unstable crystals
 	for p in map.unstable:
 		place_building("unstable", Defs.TEAM_CREEP, p, true)
@@ -690,6 +703,7 @@ func _process(delta: float) -> void:
 		else:
 			i += 1
 	Zones.update(self, delta)
+	_update_binding(delta)
 	for ai in ais:
 		ai.update(delta)
 	_update_encounters(delta)
@@ -1054,6 +1068,51 @@ func presence_mult(u: Unit) -> float:
 	return m
 
 
+## Binding: a hero who stands calmly beside a wild ley-beast for a few seconds sings its echo back
+## to it, and the beast joins the hero's side (Ley-Stags, Stone-Shell Tortoises, Crystal Wyverns).
+var _bind_t := 0.0
+func _update_binding(delta: float) -> void:
+	_bind_t -= delta
+	if _bind_t > 0.0:
+		return
+	_bind_t = 0.25
+	for t in player_teams:
+		var h = teams[t].get("hero")
+		if h == null or not is_instance_valid(h) or not h.alive or h.atk_timer > h.atk_cd * 0.5:
+			continue
+		for w in query_units(h.p2(), 4.5):
+			if not w.alive or w.team != Defs.TEAM_WILD or not w.def.get("tameable", false):
+				continue
+			var b: float = w.get_meta("bind", 0.0) + 0.25
+			w.set_meta("bind", b)
+			if int(b * 4) % 4 == 0:
+				Vfx.sparks(w.position + Vector3(0, 1.4 * w.scale.y, 0), Color(0.6, 1.0, 1.0), 4)
+			if b >= 4.0:
+				var nu := convert_unit(w, t)
+				if t == Defs.TEAM_PLAYER:
+					notify("%s sings its echo back — the %s is bound to you!" % [h.display_name(), nu.def.name], Color(0.6, 1.0, 1.0))
+					Audio.play("bless", nu.position)
+				if director:
+					director.on_bound(nu)
+			break
+
+
+## Re-create a unit on another team (keeps health fraction, campaign tag and facing).
+func convert_unit(u: Unit, t: int) -> Unit:
+	var hp_frac := u.hp / maxf(u.max_hp, 1.0)
+	var nu := spawn_unit(u.def_id, t, u.p2())
+	nu.rotation = u.rotation
+	nu.hp = nu.max_hp * hp_frac
+	if u.has_meta("tag"):
+		nu.set_meta("tag", u.get_meta("tag"))
+	Vfx.pillar(nu.position, Color(0.7, 0.9, 1.0), 0.6, 1.0, 6.0)
+	units.erase(u)
+	if rts:
+		rts.on_unit_removed(u)
+	u.queue_free()
+	return nu
+
+
 func _update_teams(delta: float) -> void:
 	for t in player_teams:
 		var td: Dictionary = teams[t]
@@ -1114,6 +1173,25 @@ func hq_of(t: int) -> Building:
 		if b.team == t and b.alive:
 			return b
 	return null
+
+
+## The merchant within reach of `u`, or null.
+func merchant_near(u: Unit, r := 9.0) -> Building:
+	for b in merchants:
+		if is_instance_valid(b) and b.alive and b.p2().distance_to(u.p2()) < r:
+			return b
+	return null
+
+
+func buy_item(u: Unit, id: String) -> bool:
+	var cost: Dictionary = Defs.ITEMS[id].get("cost", {})
+	if not can_afford(u.team, cost) or u.inventory.size() >= 6:
+		return false
+	spend(u.team, cost)
+	u.add_item(id)
+	Audio.play("coins", u.position)
+	Vfx.ring(u.position, 2.5, Color(1.0, 0.85, 0.4))
+	return true
 
 
 func units_of(t: int) -> Array:
@@ -1304,13 +1382,19 @@ func on_building_complete(b: Building) -> void:
 
 func on_building_destroyed(b: Building, killer: Entity) -> void:
 	buildings.erase(b)
-	if b.def_id == "cage" and killer and killer.team in player_teams:
+	if b.def_id == "cage" and killer and is_instance_valid(killer) and killer.team in player_teams:
 		Audio.play("cage", b.position)
-		for i in 5:
+		var captives: Array = b.get_meta("captives", ["sellsword", "sellsword", "sellsword", "sellsword", "sellsword"])
+		for i in captives.size():
 			var p := nav.nearest_free(b.p2() + Vector2(cos(i * 1.3), sin(i * 1.3)) * 3.0, 6)
-			var u := spawn_unit("sellsword", killer.team, p)
+			var u := spawn_unit(captives[i], killer.team, p)
 			Vfx.pillar(u.position, Color(1.0, 0.9, 0.6), 0.8, 0.8, 6.0)
-		if killer.team == Defs.TEAM_PLAYER:
+		if b.has_meta("campaign_cage"):
+			if director:
+				director.on_cage_freed(killer.team)
+			if killer.team == Defs.TEAM_PLAYER:
+				notify("CAPTIVES LIBERATED: %d soldiers rejoin your ranks!" % captives.size(), Color(1.0, 0.85, 0.4))
+		elif killer.team == Defs.TEAM_PLAYER:
 			notify("CAPTIVES LIBERATED: 5 Sellswords swear their blades to you!", Color(1.0, 0.85, 0.4))
 		else:
 			notify("The enemy freed the captive sellswords.", Color(1, 0.5, 0.4))

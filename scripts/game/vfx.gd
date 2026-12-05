@@ -65,9 +65,7 @@ static func sparks(p: Vector3, c: Color, n := 8) -> void:
 	ps.global_position = p
 	ps.emitting = true
 	Game.I.fx_count += 1
-	ps.get_tree().create_timer(0.6).timeout.connect(func():
-		Game.I.fx_count -= 1
-		ps.queue_free())
+	ps.get_tree().create_timer(0.6).timeout.connect(Vfx._fx_done.bind(ps))
 
 
 static func _crescent_mesh() -> ArrayMesh:
@@ -214,6 +212,11 @@ static func dust(p: Vector3) -> void:
 	ps.global_position = p
 	ps.emitting = true
 	Game.I.fx_count += 1
-	ps.get_tree().create_timer(1.0).timeout.connect(func():
+	ps.get_tree().create_timer(1.0).timeout.connect(Vfx._fx_done.bind(ps))
+
+
+static func _fx_done(ps) -> void:
+	if Game.I and is_instance_valid(Game.I):
 		Game.I.fx_count -= 1
-		ps.queue_free())
+	if is_instance_valid(ps):
+		ps.queue_free()

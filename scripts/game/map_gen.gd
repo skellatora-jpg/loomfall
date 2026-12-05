@@ -318,6 +318,12 @@ func _place_resources(density: String) -> void:
 		var p := Vector2(rng.randf_range(30, 160), rng.randf_range(30, 160))
 		if _free(p, 5.0, 2.0) and _near_spawn(p) > 30:
 			wildlife.append({"pos": p, "id": "stag", "count": rng.randi_range(2, 4)})
+	# wyvern eyries (sky) and lone tortoises elsewhere: beasts a hero can bind
+	var beast := "wyvern" if biome.get("edge", "") == "clouds" else "tortoise"
+	for p in [Vector2(30, 96), Vector2(112, 166)]:
+		if _free(p, 3.0, 2.0):
+			wildlife.append({"pos": p, "id": beast, "count": 1 if beast == "tortoise" else 2})
+			wildlife.append({"pos": _mirror(p), "id": beast, "count": 1 if beast == "tortoise" else 2})
 	# unstable crystals near the center roads
 	for p in [Vector2(86, 102), Vector2(74, 118)]:
 		_sym_add(unstable, p)

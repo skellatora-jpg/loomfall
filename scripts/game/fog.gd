@@ -81,3 +81,15 @@ func is_explored(p: Vector2) -> bool:
 func reveal_all() -> void:
 	explored.fill(1)
 	visible.fill(1)
+
+
+## Mark an area explored (campaign reveals).
+func reveal_circle(p: Vector2, r: float) -> void:
+	var c := _circle(int(r / CELL))
+	var cx := int(p.x / CELL)
+	var cz := int(p.y / CELL)
+	for i in range(0, c.size(), 2):
+		var x := cx + c[i]
+		var z := cz + c[i + 1]
+		if x >= 0 and z >= 0 and x < n and z < n:
+			explored[z * n + x] = 1

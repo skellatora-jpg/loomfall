@@ -10,6 +10,8 @@ static var cape_outline_mat: ShaderMaterial
 static var outline_mat: ShaderMaterial
 static var crystal_mats := {}
 static var _mesh_cache := {}
+static var _painted_cache := {}
+static var _painted_mats := {}
 static var _ready := false
 
 # palette
@@ -116,6 +118,55 @@ static func mi(mesh: Mesh, shadows := true) -> MeshInstance3D:
 	return m
 
 
+# ---------------------------------------------------------------- painted (Blender-built) units
+## Segments exported by tools/units (one mesh per rig segment, painted atlas + team mask).
+static func _painted(model: String) -> Dictionary:
+	if _painted_cache.has(model):
+		return _painted_cache[model]
+	var out := {}
+	var path := "res://assets/units/%s/%s.glb" % [model, model]
+	if ResourceLoader.exists(path):
+		var root: Node = (load(path) as PackedScene).instantiate()
+		for c in root.find_children("*", "", true, false):
+			if c is MeshInstance3D:
+				out[str(c.name)] = (c as MeshInstance3D).mesh
+			elif str(c.name).begins_with("tip_"):
+				out[str(c.name)] = (c as Node3D).position
+		root.free()
+		out["_albedo"] = load("res://assets/units/%s/albedo.png" % model)
+		out["_mask"] = load("res://assets/units/%s/mask.png" % model)
+	_painted_cache[model] = out
+	return out
+
+
+static func _painted_mat(model: String, team_col: Color) -> ShaderMaterial:
+	var k := model + str(team_col)
+	if not _painted_mats.has(k):
+		var p := _painted(model)
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/painted_unit.gdshader")
+		m.set_shader_parameter("albedo_tex", p["_albedo"])
+		m.set_shader_parameter("mask_tex", p["_mask"])
+		m.set_shader_parameter("team_color", team_col)
+		m.next_pass = outline_mat
+		_painted_mats[k] = m
+	return _painted_mats[k]
+
+
+## A rig segment: the painted mesh when the model has one, else the code-built mesh.
+static func _seg(model: String, seg: String, team_col: Color, key: String, mb: MeshBuilder, cr: String) -> MeshInstance3D:
+	var p := _painted(model)
+	if p.has(seg):
+		var m := mi(p[seg])
+		m.material_override = _painted_mat(model, team_col)
+		return m
+	return mi(_bake(key, mb, cr))
+
+
+static func _painted_tip(model: String, seg: String):
+	return _painted(model).get("tip_" + seg)
+
+
 static func _bake(key: String, mb: MeshBuilder, crystal := "cyan") -> ArrayMesh:
 	if _mesh_cache.has(key):
 		return _mesh_cache[key]
@@ -195,6 +246,12 @@ static func biped_spec(model: String, team_col: Color) -> Dictionary:
 			s.merge({"armor": Color(0.72, 0.68, 0.64), "armor_dk": Color(0.48, 0.44, 0.42), "trim": BRONZE, "skin": DWARF_SKIN, "helm": "dwarf_braids", "hair": Color(0.85, 0.36, 0.2), "weapon": "hammer", "offhand": "rune_shield", "scale": 1.18, "bulk": 1.42, "crystal": "ember", "eye": GLOW_EMBER}, true)
 		"golem":
 			s.merge({"armor": GRANITE, "armor_dk": STONE_DK, "trim": BRONZE, "skin": GRANITE, "cloth": Color(0.5, 0.3, 0.2), "helm": "golem", "weapon": "none", "cape": false, "scale": 2.0, "bulk": 1.75, "crystal": "ember", "eye": GLOW_EMBER}, true)
+		"pilgrim":
+			s.merge({"armor": Color(0.94, 0.9, 0.84), "armor_dk": Color(0.78, 0.5, 0.56), "trim": Color(0.9, 0.7, 0.5), "helm": "hood", "weapon": "staff", "cape": false, "robe": true, "scale": 1.0, "bulk": 0.85, "crystal": "gold"}, true)
+		"hollow_knight":
+			s.merge({"armor": Color(0.3, 0.3, 0.36), "armor_dk": Color(0.16, 0.16, 0.2), "trim": Color(0.5, 0.5, 0.56), "cloth": Color(0.12, 0.12, 0.16), "helm": "knight", "weapon": "greatsword", "eye": Color(0.9, 0.9, 1.0, 0.2), "crystal": "unstable"}, true)
+		"hollow_singer":
+			s.merge({"armor": Color(0.22, 0.22, 0.28), "armor_dk": Color(0.12, 0.12, 0.16), "trim": Color(0.6, 0.6, 0.66), "cloth": Color(0.1, 0.1, 0.14), "helm": "hood", "weapon": "staff", "robe": true, "eye": Color(0.9, 0.9, 1.0, 0.2), "crystal": "unstable"}, true)
 		"guardian":
 			s.merge({"armor": Color(0.55, 0.58, 0.52), "armor_dk": Color(0.38, 0.42, 0.36), "trim": Color(0.7, 0.4, 0.9), "skin": Color(0.5, 0.52, 0.48), "cloth": Color(0.4, 0.2, 0.5), "helm": "oni", "weapon": "pillar", "cape": true, "scale": 3.2, "bulk": 1.6, "crystal": "unstable", "eye": GLOW_PURPLE}, true)
 	return s
@@ -284,7 +341,7 @@ static func cape_mesh(key: String, width: float, length: float, C: Color, T: Col
 static func build_unit(model: String, team_col: Color) -> UnitRig:
 	init()
 	match model:
-		"stalker", "stag", "tortoise", "wartoad":
+		"stalker", "stag", "tortoise", "wartoad", "wyvern":
 			return _build_quad(model, team_col)
 	return _build_biped(model, team_col)
 
@@ -526,19 +583,19 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 	rig.hips = Node3D.new()
 	rig.hips.position.y = rig.hips_base
 	rig.add_child(rig.hips)
-	var pelvis := mi(_bake(key + "_pelvis", pb, cr))
+	var pelvis := _seg(model, "pelvis", team_col, key + "_pelvis", pb, cr)
 	rig.hips.add_child(pelvis)
 	rig.meshes.append(pelvis)
 	rig.spine = Node3D.new()
 	rig.spine.position.y = UnitRig.SPINE_Y
 	rig.hips.add_child(rig.spine)
-	var torso := mi(_bake(key + "_torso", tb, cr))
+	var torso := _seg(model, "torso", team_col, key + "_torso", tb, cr)
 	rig.spine.add_child(torso)
 	rig.meshes.append(torso)
 	rig.neck = Node3D.new()
 	rig.neck.position.y = UnitRig.NECK_Y - UnitRig.SPINE_Y
 	rig.spine.add_child(rig.neck)
-	var headm := mi(_bake(key + "_head", hb, cr))
+	var headm := _seg(model, "head", team_col, key + "_head", hb, cr)
 	rig.neck.add_child(headm)
 	rig.meshes.append(headm)
 
@@ -693,13 +750,13 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 		var pivot := Node3D.new()
 		pivot.position = Vector3(side * 0.33 * bulk, 0.56 - UnitRig.SPINE_Y, 0)
 		rig.spine.add_child(pivot)
-		var um := mi(_bake("%s_uarm%d" % [key, side], ub, cr))
+		var um := _seg(model, "uarm_" + ("l" if side < 0 else "r"), team_col, "%s_uarm%d" % [key, side], ub, cr)
 		pivot.add_child(um)
 		rig.meshes.append(um)
 		var elbow := Node3D.new()
 		elbow.position = Vector3(0, -UnitRig.ELBOW, 0)
 		pivot.add_child(elbow)
-		var am := mi(_bake("%s_arm%d" % [key, side], ab, cr))
+		var am := _seg(model, "arm_" + ("l" if side < 0 else "r"), team_col, "%s_arm%d" % [key, side], ab, cr)
 		elbow.add_child(am)
 		rig.meshes.append(am)
 		if side == 1:
@@ -707,6 +764,9 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 			rig.elbow_r = elbow
 			var tipn := Node3D.new()
 			tipn.position = tip + Vector3(0, UnitRig.ELBOW, 0)
+			var pt = _painted_tip(model, "arm_r")
+			if pt != null:
+				tipn.position = (pt as Vector3) - Vector3(0.33 * bulk, 0.56 - UnitRig.ELBOW, 0)
 			elbow.add_child(tipn)
 			rig.weapon_tip = tipn
 		else:
@@ -731,19 +791,19 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 		var lp := Node3D.new()
 		lp.position = Vector3(side * 0.13 * bulk, -0.02, 0)
 		rig.hips.add_child(lp)
-		var tm := mi(_bake("%s_thigh%d" % [key, side], thb, cr))
+		var tm := _seg(model, "thigh_" + ("l" if side < 0 else "r"), team_col, "%s_thigh%d" % [key, side], thb, cr)
 		lp.add_child(tm)
 		rig.meshes.append(tm)
 		var kn := Node3D.new()
 		kn.position.y = -UnitRig.THIGH
 		lp.add_child(kn)
-		var sm := mi(_bake("%s_shin%d" % [key, side], shb, cr))
+		var sm := _seg(model, "shin_" + ("l" if side < 0 else "r"), team_col, "%s_shin%d" % [key, side], shb, cr)
 		kn.add_child(sm)
 		rig.meshes.append(sm)
 		var an := Node3D.new()
 		an.position.y = -UnitRig.SHIN
 		kn.add_child(an)
-		var fm := mi(_bake("%s_foot%d" % [key, side], ftb, cr))
+		var fm := _seg(model, "foot_" + ("l" if side < 0 else "r"), team_col, "%s_foot%d" % [key, side], ftb, cr)
 		an.add_child(fm)
 		rig.meshes.append(fm)
 		if side == -1:
@@ -779,6 +839,8 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 			body_col = Color(0.42, 0.5, 0.36); dk = Color(0.48, 0.46, 0.44); len = 1.9; hgt = 0.7; leg_len = 0.55; width = 1.3
 		"wartoad":
 			body_col = Color(0.46, 0.6, 0.3); dk = Color(0.9, 0.84, 0.6); len = 1.6; hgt = 0.8; leg_len = 0.65; width = 1.0
+		"wyvern":
+			body_col = Color(0.42, 0.56, 0.78); dk = Color(0.86, 0.9, 0.96); len = 1.6; hgt = 1.0; leg_len = 0.8; width = 0.55
 	rig.hips_base = hgt
 	rig.hips = Node3D.new()
 	rig.hips.position.y = hgt
@@ -793,6 +855,17 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 				var a := i * TAU / 7.0
 				bb.crystal(0.6 + (i % 3) * 0.2, 0.12, Vector3(cos(a) * 0.5, 0.35, sin(a) * 0.55), Vector3(sin(a) * 0.4, 0, -cos(a) * 0.4))
 			bb.crystal(1.0, 0.16, Vector3(0, 0.5, 0))
+		"wyvern":
+			# slender crystal-backed wyvern with broad membrane wings
+			bb.sph(Vector3(width * 1.6, hgt * 0.62, len), Vector3(0, 0, 0), body_col)
+			bb.sph(Vector3(width * 1.2, hgt * 0.4, len * 0.75), Vector3(0, -0.12, 0.02), dk)
+			for i in 5:
+				bb.crystal(0.32 - i * 0.03, 0.06, Vector3(0, 0.26, -0.5 + i * 0.25), Vector3(0.3, 0, 0))
+			for sx in [-1.0, 1.0]:
+				bb.cyl(Vector3(0.08, 1.7, 0.08), Vector3(sx * 0.9, 0.42, -0.1), body_col.darkened(0.2), 0.5, Vector3(0.2, 0, sx * 1.15))
+				bb.cyl(Vector3(0.06, 1.3, 0.06), Vector3(sx * 1.95, 0.6, 0.15), body_col.darkened(0.2), 0.3, Vector3(-0.3, 0, sx * 1.75))
+				bb.prism(Vector3(2.4, 0.04, 1.4), Vector3(sx * 1.35, 0.42, 0.35), Color(0.55, 0.78, 1.0), Vector3(0, sx * 0.15, sx * -0.22), 0.0)
+				bb.box(Vector3(1.8, 0.02, 0.06), Vector3(sx * 1.3, 0.47, 0.05), Color(0.6, 0.95, 1.0, 0.3), Vector3(0, sx * 0.2, sx * -0.22))
 		"wartoad":
 			# squat warty toad with a saddle, banner pole and a goblin rider
 			bb.sph(Vector3(1.75, 1.05, 1.8), Vector3(0, 0.05, 0.05), body_col)
@@ -849,6 +922,14 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 			hb.sph(Vector3(0.08, 0.06, 0.04), Vector3(0.1, 0.1, -0.48), GLOW_PURPLE)
 			hb.prism(Vector3(0.12, 0.2, 0.06), Vector3(-0.13, 0.28, -0.2), body_col)
 			hb.prism(Vector3(0.12, 0.2, 0.06), Vector3(0.13, 0.28, -0.2), body_col)
+		"wyvern":
+			hb.cyl(Vector3(0.2, 0.8, 0.22), Vector3(0, 0.3, -0.15), body_col, 0.7, Vector3(-0.6, 0, 0))
+			hb.sph(Vector3(0.3, 0.26, 0.55), Vector3(0, 0.66, -0.45), body_col)
+			hb.sph(Vector3(0.22, 0.12, 0.4), Vector3(0, 0.56, -0.55), dk)
+			hb.sph(Vector3(0.07, 0.05, 0.04), Vector3(-0.1, 0.72, -0.6), GLOW_CYAN)
+			hb.sph(Vector3(0.07, 0.05, 0.04), Vector3(0.1, 0.72, -0.6), GLOW_CYAN)
+			for sx in [-1.0, 1.0]:
+				hb.crystal(0.35, 0.04, Vector3(sx * 0.08, 0.78, -0.35), Vector3(0.9, 0, sx * -0.3))
 		"wartoad":
 			hb.sph(Vector3(1.2, 0.55, 0.8), Vector3(0, 0.02, -0.2), body_col)
 			hb.sph(Vector3(1.1, 0.3, 0.6), Vector3(0, -0.16, -0.26), dk)
@@ -865,6 +946,8 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 	rig.head.position = Vector3(0, 0.1 if model != "tortoise" else -0.1, -len * 0.45 if model != "tortoise" else -1.2)
 	if model == "wartoad":
 		rig.head.position = Vector3(0, 0.05, -0.75)
+	elif model == "wyvern":
+		rig.head.position = Vector3(0, 0.15, -0.75)
 	rig.hips.add_child(rig.head)
 	var hm := mi(_bake(model + "_head", hb, crystal))
 	rig.head.add_child(hm)
@@ -875,6 +958,9 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 		var tlb := MeshBuilder.new()
 		if model == "stalker":
 			tlb.cyl(Vector3(0.1, 0.9, 0.1), Vector3(0, 0, 0.45), body_col, 0.3, Vector3(PI / 2 + 0.4, 0, 0))
+		elif model == "wyvern":
+			tlb.cyl(Vector3(0.16, 1.6, 0.16), Vector3(0, -0.1, 0.8), body_col, 0.2, Vector3(PI / 2 + 0.2, 0, 0))
+			tlb.crystal(0.4, 0.08, Vector3(0, -0.25, 1.6), Vector3(PI / 2, 0, 0))
 		else:
 			tlb.sph(Vector3(0.14, 0.2, 0.12), Vector3(0, 0, 0.05), dk)
 		rig.tail = Node3D.new()
@@ -1415,6 +1501,38 @@ static func build_building(model: String, team_col: Color) -> Node3D:
 			b.box(Vector3(0.3, 0.2, 0.06), Vector3(2.3, 2.6, 1.86), GLOW_EMBER, Vector3(0, 0.3, 0))
 			b.box(Vector3(1.4, 0.6, 1.0), Vector3(-2.4, 0.9, 2.4), STONE_DK)   # anvil
 			b.box(Vector3(0.9, 2.0, 0.06), Vector3(-1.9, 2.4, 1.74), C)
+		# ---------------- campaign / neutral specials ----------------
+		"throat":
+			cr = "unstable"
+			b.mat = MeshBuilder.M_ROCK
+			b.cyl(Vector3(13.0, 1.6, 13.0), Vector3(0, 0.3, 0), Color(0.16, 0.14, 0.2), 0.8, Vector3.ZERO, 12)
+			for i in 9:   # ring of jagged "teeth" around the maw
+				var a := i * TAU / 9.0
+				b.cyl(Vector3(1.4, 7.0 + (i % 3) * 2.0, 1.4), Vector3(cos(a) * 5.2, 3.0, sin(a) * 5.2), Color(0.2, 0.18, 0.26), 0.0, Vector3(sin(a) * -0.45, 0, cos(a) * 0.45), 6)
+			b.mat = -1
+			b.cyl(Vector3(8.0, 0.4, 8.0), Vector3(0, 1.2, 0), Color(0.02, 0.02, 0.04), 1.0, Vector3.ZERO, 16)   # the void
+			b.torus(Vector3(9.0, 0.6, 9.0), Vector3(0, 1.3, 0), Color(0.85, 0.85, 1.0, 0.2), 0.9)
+			for i in 6:   # tendrils
+				var a := i * TAU / 6.0 + 0.3
+				b.cyl(Vector3(0.5, 6.0, 0.5), Vector3(cos(a) * 2.4, 4.0, sin(a) * 2.4), Color(0.1, 0.1, 0.14), 0.1, Vector3(sin(a) * 0.5, 0, -cos(a) * 0.5), 6)
+			b.crystal(2.4, 0.6, Vector3(0, 1.2, 0))
+		"hollow_seal":
+			cr = "unstable"
+			b.cyl(Vector3(3.4, 0.6, 3.4), Vector3(0, 0.3, 0), Color(0.2, 0.18, 0.26), 1.0, Vector3.ZERO, 6)
+			b.cyl(Vector3(1.4, 7.0, 1.4), Vector3(0, 4.0, 0), Color(0.12, 0.12, 0.16), 0.4, Vector3.ZERO, 6)
+			b.box(Vector3(0.12, 5.0, 0.04), Vector3(0, 4.0, 0.62), Color(0.9, 0.9, 1.0, 0.2))
+			b.crystal(1.4, 0.4, Vector3(0, 7.4, 0))
+		"merchant":
+			b.box(Vector3(3.6, 0.3, 2.6), Vector3(0, 0.15, 0), WOOD_DK)
+			b.box(Vector3(3.2, 1.0, 1.4), Vector3(0, 0.8, 0.4), WOOD)
+			for sx in [-1.0, 1.0]:
+				b.cyl(Vector3(0.14, 3.0, 0.14), Vector3(sx * 1.6, 1.5, -0.9), WOOD_DK)
+				b.cyl(Vector3(0.14, 2.4, 0.14), Vector3(sx * 1.6, 1.2, 1.1), WOOD_DK)
+			b.prism(Vector3(3.8, 0.8, 2.8), Vector3(0, 3.1, 0.1), Color(0.86, 0.3, 0.36), Vector3(0.12, 0, 0))
+			for i in 5:
+				b.sph(Vector3(0.3, 0.36, 0.3), Vector3(-1.2 + i * 0.6, 1.5, 0.6), [Color(0.4, 0.8, 1.0, 0.3), Color(1.0, 0.5, 0.6), Color(0.6, 1.0, 0.5, 0.3), GOLD, Color(0.8, 0.5, 1.0, 0.3)][i])
+			b.box(Vector3(0.7, 0.6, 0.6), Vector3(1.8, 0.45, -0.6), WOOD, Vector3(0, 0.4, 0))
+			b.crystal(0.6, 0.15, Vector3(0, 3.6, 0.1))
 		# ---------------- neutral ----------------
 		"cage":
 			b.box(Vector3(4.0, 0.4, 4.0), Vector3(0, 0.2, 0), WOOD_DK)

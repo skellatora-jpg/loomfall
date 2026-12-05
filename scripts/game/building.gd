@@ -197,6 +197,8 @@ func _on_damaged(_dmg: float, src: Entity, _crit: bool) -> void:
 
 
 func take_damage(amount: float, src: Entity, crit := false) -> float:
+	if def_id == "merchant":
+		return 0.0
 	if src and is_instance_valid(src) and src is Unit:
 		amount *= float(src.def.get("siege", 1.0))
 	if def_id == "unstable":

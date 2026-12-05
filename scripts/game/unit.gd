@@ -129,6 +129,10 @@ func setup(p_game: Game, id: String, p_team: int, pos: Vector2) -> void:
 		mana = max_mana * 0.6
 	rig = ModelFactory.build_unit(def.get("model", "human_knight"), Defs.TEAM_COLORS.get(team, Color.WHITE))
 	add_child(rig)
+	if def.has("scale"):
+		scale = Vector3.ONE * float(def.scale)
+	if def.get("flying", false):
+		rig.position.y = 1.7
 	position = Vector3(pos.x, game.ground_height(pos), pos.y)
 	home = pos
 	last_pos = pos
@@ -785,10 +789,24 @@ func add_item(id: String) -> bool:
 	if inventory.size() >= 6:
 		return false
 	inventory.append(id)
-	if id == "charm":
-		bonus_dmg += 6
-		bonus_armor += 2
-		armor += 2
+	match id:
+		"charm":
+			bonus_dmg += 6
+			bonus_armor += 2
+			armor += 2
+		"wardplate":
+			bonus_armor += 5
+			armor += 5
+		"windstep":
+			speed *= 1.2
+		"rune_blade":
+			bonus_dmg += 14
+		"lifebloom":
+			max_hp += 250
+			hp += 250
+		"moon_pearl":
+			max_mana += 80
+			mana += 80
 	return true
 
 

@@ -64,7 +64,7 @@ func _ready() -> void:
 		nav.add_child(q)
 	var ver := Label.new()
 	ver.theme_type_variation = "Small"
-	ver.text = "Milestone 1 · Vertical Slice  —  Built with Godot 4 · All art, audio & music generated procedurally"
+	ver.text = "v1.0  —  Built with Godot 4 · All art, audio & music generated procedurally"
 	ver.anchor_top = 1.0
 	ver.anchor_bottom = 1.0
 	ver.offset_left = 24
@@ -150,7 +150,7 @@ func _show_skirmish() -> void:
 	var i := 0
 	for k in ["sun", "abyss", "verdant", "mire", "rune"]:
 		var f: Dictionary = Defs.FACTIONS[k]
-		fac.append(["%s (%s)%s" % [f.name, f.short, "" if f.playable else " — Milestone 2"], k])
+		fac.append(["%s (%s)%s" % [f.name, f.short, ""], k])
 		if not f.playable:
 			dis.append(i)
 		i += 1
@@ -241,42 +241,64 @@ func _text(bb: String) -> void:
 func _show_campaign() -> void:
 	_clear("Campaign — The Unsung")
 	_text("[color=#c8d0e0]Ysmaren is stitched together by ley-lines — rivers of living starlight. Four hundred years ago the great crystal [b]Loom[/b] that balanced them shattered in a single night, the Loomfall, and the five peoples have blamed each other ever since. But the Loom did not break. [i]It was opened from beneath.[/i][/color]")
-	var acts := [
-		["Prologue — Petals on Steel", "Seraphine escorts pilgrims to the Sakuramori shrine and first takes up her blade in person."],
-		["Act I — The Dawn Wavers (Sun-Crested Orders)", "Rescue captured regiments · Defend the Sun-Dome · Infiltrate a fortress as a lone spellblade · The Last Bridge of Sakura · The Warlord at the Gate"],
-		["Act II — The Choir Remembers (Verdant Choir)", "Grow a tree-fortress · Crystal tides · Bind Crystal Wyverns · A three-way war · Escort the walking Elder Treant"],
-		["Act III — Blood Has a Price (Abyssal Host)", "Play Vharok the Unbound · Rift raids · Sabotage your own faction · Defend a caravan of freed souls"],
-		["Act IV — Under the Ribs of Giants (Goblins & Dwarves)", "Scavenge a raging battle · Tunnel strikes · Possess the colossal war-toad Bogmaw · Relocate a monolith-fortress · Slay a fused Astral Dragon"],
-		["Act V — The Unsung (Alliance)", "Unite the banners · The Mirror-Plains · The five-stage Unsung Throat"],
-	]
-	for a in acts:
-		var p := PanelContainer.new()
-		p.theme_type_variation = "DarkPanel"
-		var v := VBoxContainer.new()
-		p.add_child(v)
-		var h := Label.new()
-		h.theme_type_variation = "Header"
-		h.add_theme_font_size_override("font_size", 20)
-		h.text = a[0]
-		v.add_child(h)
-		var d := Label.new()
-		d.theme_type_variation = "Small"
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.text = a[1]
-		v.add_child(d)
-		var lock := Label.new()
-		lock.text = "Arrives in Milestone 3 — play Skirmish to explore the systems now."
-		lock.add_theme_color_override("font_color", Color(1.0, 0.75, 0.5))
-		lock.add_theme_font_size_override("font_size", 14)
-		v.add_child(lock)
-		content_box.add_child(p)
+	var cur_act := ""
+	for m in Missions.all():
+		if m.act != cur_act:
+			cur_act = m.act
+			var h := Label.new()
+			h.theme_type_variation = "Header"
+			h.add_theme_font_size_override("font_size", 21)
+			h.text = cur_act
+			content_box.add_child(h)
+		var open := Campaign.is_unlocked(m.id)
+		if m.get("secret", false) and not open:
+			continue
+		content_box.add_child(_mission_row(m, open))
+	_text("[color=#8a93a8]Progress is saved in this browser. Missions unlock in order; secret missions reveal themselves along the way.[/color]")
+
+
+func _mission_row(m: Dictionary, open: bool) -> Control:
+	var p := PanelContainer.new()
+	p.theme_type_variation = "DarkPanel"
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 14)
+	p.add_child(hb)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(v)
+	var t := Label.new()
+	t.theme_type_variation = "Value"
+	var mark := "  ✔" if Campaign.is_complete(m.id) else ""
+	t.text = ("%s%s" % [m.title, mark]) if open else "%s  (locked)" % m.title
+	t.modulate = Color.WHITE if open else Color(0.6, 0.6, 0.68)
+	v.add_child(t)
+	var d := Label.new()
+	d.theme_type_variation = "Small"
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var fac: String = Defs.FACTIONS[m.slots[0][1]].name
+	d.text = "%s · %s — %s" % [fac, Defs.BIOMES[m.biome].name, m.brief] if open else "Complete the previous mission to unlock."
+	d.modulate.a = 0.85
+	v.add_child(d)
+	if open:
+		var b := Button.new()
+		b.text = "Play"
+		b.custom_minimum_size = Vector2(110, 44)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.pressed.connect(_start_mission.bind(m.id))
+		hb.add_child(b)
+	return p
+
+
+func _start_mission(id: String) -> void:
+	Audio.play("click")
+	Main.I.start_mission(id)
 
 
 func _show_factions() -> void:
 	_clear("The Five Peoples")
 	for k in ["sun", "abyss", "verdant", "mire", "rune"]:
 		var f: Dictionary = Defs.FACTIONS[k]
-		_text("[b]%s[/b] [color=#9fe8ff](%s)[/color]%s\n[color=#c8d0e0]%s[/color]" % [f.name, f.short, "" if f.playable else "  [color=#ffb080]— Milestone 2[/color]", f.desc])
+		_text("[b]%s[/b] [color=#9fe8ff](%s)[/color]%s\n[color=#c8d0e0]%s[/color]" % [f.name, f.short, "", f.desc])
 
 
 func _show_help() -> void:
@@ -289,7 +311,7 @@ func _show_help() -> void:
 
 func _show_credits() -> void:
 	_clear("Credits")
-	_text("[color=#c8d0e0]Design, code, procedural models, shaders, UI skin, SFX and music: generated for this project.\nEngine: [b]Godot 4[/b] (MIT).\nFonts: [b]Cinzel[/b] & [b]Cinzel Decorative[/b] by Natanael Gama, [b]Philosopher[/b] by Jovanny Lemonad — SIL Open Font License 1.1.\nNo third-party art, sound or music assets are used: every mesh is built from code, every sound is synthesized.[/color]")
+	_text("[color=#c8d0e0]Design, code, procedural models, shaders, UI skin, SFX and music: generated for this project.\nEngine: [b]Godot 4[/b] (MIT).\nFonts: [b]Cinzel[/b] & [b]Cinzel Decorative[/b] by Natanael Gama, [b]Philosopher[/b] by Jovanny Lemonad — SIL Open Font License 1.1.\nNo third-party art, sound or music assets are used: every mesh is built from code (in Godot, or by our own Blender scripts), every sound is synthesized.[/color]")
 
 
 func open_campaign() -> void:
