@@ -159,7 +159,8 @@ static func beam(a: Vector3, b: Vector3, c: Color, width := 0.5, dur := 0.35) ->
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	r.add_child(m)
 	m.global_position = (a + b) * 0.5
-	m.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
+	if L > 0.02:
+		m.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
 	_fade(m, mat(c, 2.6), dur, 1.0)
 
 

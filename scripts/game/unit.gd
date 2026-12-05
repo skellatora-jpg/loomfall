@@ -90,6 +90,7 @@ var last_pos := Vector2.ZERO
 var idle_t := 0.0
 var step_t := 0.0
 var combo := 0
+var _last_hit := 0.0
 var visible_t := 0.0
 
 
@@ -191,7 +192,7 @@ func update(delta: float) -> void:
 		_update_anim(delta)
 		return
 	if stun > 0.0:
-		rig.set_anim("stagger", 0.5)
+		rig.set_anim("dazed")
 		_update_anim(delta)
 		_apply_knock(delta)
 		return
@@ -391,6 +392,7 @@ func start_attack(t: Entity) -> void:
 	swing_hit_done = false
 	swing_target = t
 	swing_dur = clampf(atk_cd * 0.65, 0.4, 0.9)
+	rig.combo_hint = combo if possessed else 0
 	if rig.heavy:
 		swing_dur = clampf(atk_cd * 0.75, 0.6, 1.2)
 	match role:
@@ -488,6 +490,9 @@ func take_damage(amount: float, src: Entity, crit := false) -> float:
 
 
 func _on_damaged(amount: float, src: Entity, crit: bool) -> void:
+	_last_hit = amount / maxf(max_hp, 1.0) + (0.5 if crit else 0.0)
+	if rig and src and is_instance_valid(src):
+		rig.hit(p2() - src.p2(), _last_hit)
 	if team == Defs.TEAM_WILD:
 		flee_t = 4.0
 	if team == Defs.TEAM_CREEP and src and not returning:
@@ -502,6 +507,10 @@ func die(killer: Entity) -> void:
 	super.die(killer)
 	swing_t = -1.0
 	rig.set_anim("death", 0.0)
+	var push := Vector2.ZERO
+	if killer and is_instance_valid(killer):
+		push = (p2() - killer.p2()).normalized()
+	rig.begin_death(push, clampf(_last_hit * 1.5 + knock.length() * 0.08, 0.0, 1.0))
 	death_t = 0.0
 	Audio.play("death" if not rig.heavy else "roar", position, -4.0)
 	_clear_order_state()

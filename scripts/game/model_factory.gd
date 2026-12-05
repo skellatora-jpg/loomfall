@@ -150,20 +150,24 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 	var glow := GLOW_CYAN if cr == "cyan" else (GLOW_RED if cr == "red" else GLOW_PURPLE)
 
 	# ---- torso (incl. head) ----
-	var tb := MeshBuilder.new()
+	var pb := MeshBuilder.new()                       # pelvis: belt, skirt, tabard
+	var tb := MeshBuilder.new()                       # chest: spine pivot
+	tb.origin = Vector3(0, UnitRig.SPINE_Y, 0)
+	var hb := MeshBuilder.new()                       # head: neck pivot
+	hb.origin = Vector3(0, UnitRig.NECK_Y, 0)
 	if s.robe:
-		tb.cyl(Vector3(0.62 * bulk, 0.62, 0.5), Vector3(0, -0.05, 0), AD, 0.7)
+		pb.cyl(Vector3(0.62 * bulk, 0.62, 0.5), Vector3(0, -0.05, 0), AD, 0.7)
 		tb.cyl(Vector3(0.5 * bulk, 0.5, 0.4), Vector3(0, 0.45, 0), A, 0.85)
-		tb.box(Vector3(0.12, 0.6, 0.02), Vector3(0, 0.0, -0.25), C)
+		pb.box(Vector3(0.12, 0.6, 0.02), Vector3(0, 0.0, -0.25), C)
 	else:
-		tb.cyl(Vector3(0.46 * bulk, 0.26, 0.36), Vector3(0, 0.05, 0), AD, 1.1)       # belt/hips
-		tb.box(Vector3(0.48 * bulk, 0.22, 0.38), Vector3(0, 0.08, 0), T)                # belt
+		pb.cyl(Vector3(0.46 * bulk, 0.26, 0.36), Vector3(0, 0.05, 0), AD, 1.1)       # belt/hips
+		pb.box(Vector3(0.48 * bulk, 0.22, 0.38), Vector3(0, 0.08, 0), T)                # belt
 		tb.cyl(Vector3(0.52 * bulk, 0.42, 0.40), Vector3(0, 0.38, 0), A, 1.25)          # chest
 		tb.sph(Vector3(0.36 * bulk, 0.28, 0.12), Vector3(0, 0.42, -0.17), A.lightened(0.15)) # breastplate
 		tb.box(Vector3(0.1, 0.1, 0.04), Vector3(0, 0.45, -0.24), glow if cr != "unstable" else GLOW_PURPLE) # chest gem
 		# tabard
-		tb.box(Vector3(0.22 * bulk, 0.42, 0.03), Vector3(0, -0.08, -0.2), C)
-		tb.box(Vector3(0.24 * bulk, 0.04, 0.035), Vector3(0, 0.12, -0.2), T)
+		pb.box(Vector3(0.22 * bulk, 0.42, 0.03), Vector3(0, -0.08, -0.2), C)
+		pb.box(Vector3(0.24 * bulk, 0.04, 0.035), Vector3(0, 0.12, -0.2), T)
 	# pauldrons
 	for sx in [-1.0, 1.0]:
 		tb.sph(Vector3(0.3, 0.22, 0.3) * Vector3(bulk, 1, 1), Vector3(sx * 0.3 * bulk, 0.6, 0), A, Vector3(0, 0, sx * -0.3))
@@ -171,74 +175,86 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 	# neck & head
 	tb.cyl(Vector3(0.14, 0.12, 0.14), Vector3(0, 0.64, 0), s.skin)
 	var hy := 0.82
-	tb.sph(Vector3(0.3, 0.32, 0.3), Vector3(0, hy, 0), s.skin)
+	hb.sph(Vector3(0.3, 0.32, 0.3), Vector3(0, hy, 0), s.skin)
 	match s.helm:
 		"knight":
-			tb.sph(Vector3(0.36, 0.36, 0.36), Vector3(0, hy + 0.03, 0.01), A)
-			tb.box(Vector3(0.3, 0.05, 0.05), Vector3(0, hy, -0.17), INK)            # visor slit
-			tb.box(Vector3(0.05, 0.22, 0.34), Vector3(0, hy + 0.2, 0.02), T)        # crest ridge
-			tb.box(Vector3(0.06, 0.16, 0.3), Vector3(0, hy + 0.3, 0.06), C)        # plume
+			hb.sph(Vector3(0.36, 0.36, 0.36), Vector3(0, hy + 0.03, 0.01), A)
+			hb.box(Vector3(0.3, 0.05, 0.05), Vector3(0, hy, -0.17), INK)            # visor slit
+			hb.box(Vector3(0.05, 0.22, 0.34), Vector3(0, hy + 0.2, 0.02), T)        # crest ridge
+			hb.box(Vector3(0.06, 0.16, 0.3), Vector3(0, hy + 0.3, 0.06), C)        # plume
 		"crest":
-			tb.sph(Vector3(0.34, 0.34, 0.34), Vector3(0, hy + 0.04, 0.01), A)
-			tb.box(Vector3(0.28, 0.05, 0.05), Vector3(0, hy, -0.16), glow)
-			tb.prism(Vector3(0.05, 0.3, 0.3), Vector3(0, hy + 0.25, 0.04), T)
-			tb.prism(Vector3(0.22, 0.12, 0.03), Vector3(0.0, hy + 0.12, -0.17), T)
+			hb.sph(Vector3(0.34, 0.34, 0.34), Vector3(0, hy + 0.04, 0.01), A)
+			hb.box(Vector3(0.28, 0.05, 0.05), Vector3(0, hy, -0.16), glow)
+			hb.prism(Vector3(0.05, 0.3, 0.3), Vector3(0, hy + 0.25, 0.04), T)
+			hb.prism(Vector3(0.22, 0.12, 0.03), Vector3(0.0, hy + 0.12, -0.17), T)
 		"hood":
-			tb.sph(Vector3(0.36, 0.38, 0.38), Vector3(0, hy + 0.04, 0.03), AD)
-			tb.cyl(Vector3(0.36, 0.25, 0.3), Vector3(0, hy + 0.2, 0.06), AD, 0.0, Vector3(0.4, 0, 0))
-			tb.sph(Vector3(0.05, 0.05, 0.03), Vector3(-0.07, hy + 0.01, -0.14), s.eye)
-			tb.sph(Vector3(0.05, 0.05, 0.03), Vector3(0.07, hy + 0.01, -0.14), s.eye)
+			hb.sph(Vector3(0.36, 0.38, 0.38), Vector3(0, hy + 0.04, 0.03), AD)
+			hb.cyl(Vector3(0.36, 0.25, 0.3), Vector3(0, hy + 0.2, 0.06), AD, 0.0, Vector3(0.4, 0, 0))
+			hb.sph(Vector3(0.05, 0.05, 0.03), Vector3(-0.07, hy + 0.01, -0.14), s.eye)
+			hb.sph(Vector3(0.05, 0.05, 0.03), Vector3(0.07, hy + 0.01, -0.14), s.eye)
 		"mage_hat":
-			tb.sph(Vector3(0.05, 0.06, 0.03), Vector3(-0.07, hy + 0.01, -0.14), Color(0.2, 0.3, 0.5))
-			tb.sph(Vector3(0.05, 0.06, 0.03), Vector3(0.07, hy + 0.01, -0.14), Color(0.2, 0.3, 0.5))
-			tb.cyl(Vector3(0.62, 0.04, 0.62), Vector3(0, hy + 0.12, 0), A)
-			tb.cyl(Vector3(0.3, 0.45, 0.3), Vector3(0, hy + 0.35, 0.04), A, 0.0, Vector3(0.25, 0, 0))
-			tb.box(Vector3(0.32, 0.05, 0.32), Vector3(0, hy + 0.15, 0), T)
-			tb.sph(Vector3(0.08, 0.08, 0.08), Vector3(0, hy + 0.17, -0.16), glow)
+			hb.sph(Vector3(0.05, 0.06, 0.03), Vector3(-0.07, hy + 0.01, -0.14), Color(0.2, 0.3, 0.5))
+			hb.sph(Vector3(0.05, 0.06, 0.03), Vector3(0.07, hy + 0.01, -0.14), Color(0.2, 0.3, 0.5))
+			hb.cyl(Vector3(0.62, 0.04, 0.62), Vector3(0, hy + 0.12, 0), A)
+			hb.cyl(Vector3(0.3, 0.45, 0.3), Vector3(0, hy + 0.35, 0.04), A, 0.0, Vector3(0.25, 0, 0))
+			hb.box(Vector3(0.32, 0.05, 0.32), Vector3(0, hy + 0.15, 0), T)
+			hb.sph(Vector3(0.08, 0.08, 0.08), Vector3(0, hy + 0.17, -0.16), glow)
 		"hair":
 			# anime heroine: flowing hair, circlet, glowing eyes
 			var H: Color = s.hair
-			tb.sph(Vector3(0.36, 0.34, 0.36), Vector3(0, hy + 0.05, 0.03), H)
-			tb.sph(Vector3(0.3, 0.5, 0.18), Vector3(0, hy - 0.14, 0.15), H, Vector3(0.2, 0, 0))
-			tb.sph(Vector3(0.18, 0.4, 0.14), Vector3(-0.15, hy - 0.08, 0.02), H)
-			tb.sph(Vector3(0.18, 0.4, 0.14), Vector3(0.15, hy - 0.08, 0.02), H)
-			tb.prism(Vector3(0.3, 0.12, 0.08), Vector3(0, hy + 0.12, -0.14), H, Vector3(PI, 0, 0))   # bangs
-			tb.torus(Vector3(0.36, 0.06, 0.36), Vector3(0, hy + 0.1, 0.0), T, 0.8)
-			tb.sph(Vector3(0.06, 0.06, 0.04), Vector3(0, hy + 0.14, -0.17), GLOW_CYAN)
-			tb.sph(Vector3(0.06, 0.07, 0.03), Vector3(-0.065, hy, -0.135), s.eye)
-			tb.sph(Vector3(0.06, 0.07, 0.03), Vector3(0.065, hy, -0.135), s.eye)
+			hb.sph(Vector3(0.36, 0.34, 0.36), Vector3(0, hy + 0.05, 0.03), H)
+			hb.sph(Vector3(0.3, 0.5, 0.18), Vector3(0, hy - 0.14, 0.15), H, Vector3(0.2, 0, 0))
+			hb.sph(Vector3(0.18, 0.4, 0.14), Vector3(-0.15, hy - 0.08, 0.02), H)
+			hb.sph(Vector3(0.18, 0.4, 0.14), Vector3(0.15, hy - 0.08, 0.02), H)
+			hb.prism(Vector3(0.3, 0.12, 0.08), Vector3(0, hy + 0.12, -0.14), H, Vector3(PI, 0, 0))   # bangs
+			hb.torus(Vector3(0.36, 0.06, 0.36), Vector3(0, hy + 0.1, 0.0), T, 0.8)
+			hb.sph(Vector3(0.06, 0.06, 0.04), Vector3(0, hy + 0.14, -0.17), GLOW_CYAN)
+			hb.sph(Vector3(0.06, 0.07, 0.03), Vector3(-0.065, hy, -0.135), s.eye)
+			hb.sph(Vector3(0.06, 0.07, 0.03), Vector3(0.065, hy, -0.135), s.eye)
 		"bandana":
-			tb.sph(Vector3(0.33, 0.2, 0.33), Vector3(0, hy + 0.08, 0.01), C)
-			tb.box(Vector3(0.06, 0.18, 0.04), Vector3(0.0, hy + 0.0, 0.17), C, Vector3(0.4, 0, 0))
-			tb.sph(Vector3(0.05, 0.05, 0.03), Vector3(-0.07, hy, -0.14), INK)
-			tb.sph(Vector3(0.05, 0.05, 0.03), Vector3(0.07, hy, -0.14), INK)
-			tb.sph(Vector3(0.2, 0.12, 0.12), Vector3(0, hy - 0.1, -0.08), Color(0.4, 0.3, 0.25)) # beard
+			hb.sph(Vector3(0.33, 0.2, 0.33), Vector3(0, hy + 0.08, 0.01), C)
+			hb.box(Vector3(0.06, 0.18, 0.04), Vector3(0.0, hy + 0.0, 0.17), C, Vector3(0.4, 0, 0))
+			hb.sph(Vector3(0.05, 0.05, 0.03), Vector3(-0.07, hy, -0.14), INK)
+			hb.sph(Vector3(0.05, 0.05, 0.03), Vector3(0.07, hy, -0.14), INK)
+			hb.sph(Vector3(0.2, 0.12, 0.12), Vector3(0, hy - 0.1, -0.08), Color(0.4, 0.3, 0.25)) # beard
 		"horns", "horned_helm":
 			if s.helm == "horned_helm":
-				tb.sph(Vector3(0.37, 0.36, 0.37), Vector3(0, hy + 0.03, 0.01), A)
-				tb.prism(Vector3(0.28, 0.12, 0.05), Vector3(0, hy - 0.02, -0.17), T, Vector3(PI, 0, 0))
-			tb.sph(Vector3(0.06, 0.05, 0.03), Vector3(-0.08, hy + 0.0, -0.16), s.eye)
-			tb.sph(Vector3(0.06, 0.05, 0.03), Vector3(0.08, hy + 0.0, -0.16), s.eye)
+				hb.sph(Vector3(0.37, 0.36, 0.37), Vector3(0, hy + 0.03, 0.01), A)
+				hb.prism(Vector3(0.28, 0.12, 0.05), Vector3(0, hy - 0.02, -0.17), T, Vector3(PI, 0, 0))
+			hb.sph(Vector3(0.06, 0.05, 0.03), Vector3(-0.08, hy + 0.0, -0.16), s.eye)
+			hb.sph(Vector3(0.06, 0.05, 0.03), Vector3(0.08, hy + 0.0, -0.16), s.eye)
 			for sx in [-1.0, 1.0]:
-				tb.cyl(Vector3(0.1, 0.32, 0.1), Vector3(sx * 0.2, hy + 0.2, 0.02), Color(0.9, 0.85, 0.75), 0.0, Vector3(0, 0, sx * -0.7))
-				tb.cyl(Vector3(0.07, 0.2, 0.07), Vector3(sx * 0.33, hy + 0.36, 0.02), Color(0.9, 0.85, 0.75), 0.0, Vector3(0.3, 0, sx * -0.1))
+				hb.cyl(Vector3(0.1, 0.32, 0.1), Vector3(sx * 0.2, hy + 0.2, 0.02), Color(0.9, 0.85, 0.75), 0.0, Vector3(0, 0, sx * -0.7))
+				hb.cyl(Vector3(0.07, 0.2, 0.07), Vector3(sx * 0.33, hy + 0.36, 0.02), Color(0.9, 0.85, 0.75), 0.0, Vector3(0.3, 0, sx * -0.1))
 		"oni":
-			tb.sph(Vector3(0.42, 0.4, 0.4), Vector3(0, hy + 0.02, 0.0), A)
-			tb.box(Vector3(0.34, 0.08, 0.06), Vector3(0, hy - 0.1, -0.18), INK)
-			tb.prism(Vector3(0.06, 0.08, 0.04), Vector3(-0.08, hy - 0.12, -0.2), WHITE, Vector3(PI, 0, 0))
-			tb.prism(Vector3(0.06, 0.08, 0.04), Vector3(0.08, hy - 0.12, -0.2), WHITE, Vector3(PI, 0, 0))
-			tb.sph(Vector3(0.08, 0.05, 0.03), Vector3(-0.09, hy + 0.04, -0.19), s.eye)
-			tb.sph(Vector3(0.08, 0.05, 0.03), Vector3(0.09, hy + 0.04, -0.19), s.eye)
-			tb.cyl(Vector3(0.1, 0.3, 0.1), Vector3(0, hy + 0.3, -0.04), Color(0.9, 0.85, 0.7), 0.0, Vector3(-0.3, 0, 0))
-			tb.box(Vector3(0.5, 0.06, 0.06), Vector3(0, hy + 0.12, -0.18), T)
+			hb.sph(Vector3(0.42, 0.4, 0.4), Vector3(0, hy + 0.02, 0.0), A)
+			hb.box(Vector3(0.34, 0.08, 0.06), Vector3(0, hy - 0.1, -0.18), INK)
+			hb.prism(Vector3(0.06, 0.08, 0.04), Vector3(-0.08, hy - 0.12, -0.2), WHITE, Vector3(PI, 0, 0))
+			hb.prism(Vector3(0.06, 0.08, 0.04), Vector3(0.08, hy - 0.12, -0.2), WHITE, Vector3(PI, 0, 0))
+			hb.sph(Vector3(0.08, 0.05, 0.03), Vector3(-0.09, hy + 0.04, -0.19), s.eye)
+			hb.sph(Vector3(0.08, 0.05, 0.03), Vector3(0.09, hy + 0.04, -0.19), s.eye)
+			hb.cyl(Vector3(0.1, 0.3, 0.1), Vector3(0, hy + 0.3, -0.04), Color(0.9, 0.85, 0.7), 0.0, Vector3(-0.3, 0, 0))
+			hb.box(Vector3(0.5, 0.06, 0.06), Vector3(0, hy + 0.12, -0.18), T)
 			tb.crystal(0.35, 0.08, Vector3(0, 0.2, 0.25), Vector3(0.5, 0, 0))
 			tb.crystal(0.28, 0.07, Vector3(0.22, 0.35, 0.22), Vector3(0.4, 0, -0.4))
 	rig.hips = Node3D.new()
 	rig.hips.position.y = rig.hips_base
 	rig.add_child(rig.hips)
+	var pelvis := mi(_bake(key + "_pelvis", pb, cr))
+	rig.hips.add_child(pelvis)
+	rig.meshes.append(pelvis)
+	rig.spine = Node3D.new()
+	rig.spine.position.y = UnitRig.SPINE_Y
+	rig.hips.add_child(rig.spine)
 	var torso := mi(_bake(key + "_torso", tb, cr))
-	rig.hips.add_child(torso)
+	rig.spine.add_child(torso)
 	rig.meshes.append(torso)
+	rig.neck = Node3D.new()
+	rig.neck.position.y = UnitRig.NECK_Y - UnitRig.SPINE_Y
+	rig.spine.add_child(rig.neck)
+	var headm := mi(_bake(key + "_head", hb, cr))
+	rig.neck.add_child(headm)
+	rig.meshes.append(headm)
 
 	# ---- cape ----
 	if s.cape:
@@ -247,20 +263,23 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 		cb.box(Vector3(0.54 * bulk, 0.95, 0.03), Vector3(0, -0.48, 0.02), C)
 		cb.box(Vector3(0.6 * bulk, 0.08, 0.035), Vector3(0, -0.93, 0.02), C.darkened(0.2))
 		rig.cape = Node3D.new()
-		rig.cape.position = Vector3(0, 0.6, 0.19)
-		rig.hips.add_child(rig.cape)
+		rig.cape.position = Vector3(0, 0.6 - UnitRig.SPINE_Y, 0.19)
+		rig.spine.add_child(rig.cape)
 		var cm := mi(_bake(key + "_cape", cb, cr))
 		rig.cape.add_child(cm)
 		rig.meshes.append(cm)
 
 	# ---- arms ----
 	for side in [-1, 1]:
-		var ab := MeshBuilder.new()
-		ab.cyl(Vector3(0.15, 0.3, 0.15) * Vector3(bulk, 1, bulk), Vector3(0, -0.15, 0), A)
+		var ub := MeshBuilder.new()                   # upper arm (shoulder pivot)
+		ub.cyl(Vector3(0.15, 0.3, 0.15) * Vector3(bulk, 1, bulk), Vector3(0, -0.15, 0), A)
+		ub.sph(Vector3(0.15, 0.15, 0.15) * bulk, Vector3(0, -0.3, 0), AD)   # elbow cap
+		var ab := MeshBuilder.new()                   # forearm + hand + held item (elbow pivot)
+		ab.origin = Vector3(0, -UnitRig.ELBOW, 0)
 		ab.cyl(Vector3(0.14, 0.26, 0.14) * Vector3(bulk, 1, bulk), Vector3(0, -0.42, 0), AD, 1.15)
 		ab.box(Vector3(0.17, 0.08, 0.17) * Vector3(bulk, 1, bulk), Vector3(0, -0.32, 0), T)
 		ab.sph(Vector3(0.14, 0.14, 0.14) * bulk, Vector3(0, -0.58, 0), AD)   # gauntlet
-		var tip := Vector3.ZERO
+		var tip := Vector3(0, -0.6, 0)
 		if side == 1:
 			match s.weapon:
 				"sword":
@@ -296,10 +315,10 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 					ab.crystal(0.4, 0.09, Vector3(0, -0.6, -1.25), Vector3(-PI / 2, 0, 0))
 					tip = Vector3(0, -0.6, -1.3)
 				"staff":
-					ab.cyl(Vector3(0.05, 1.7, 0.05), Vector3(0, -0.45, -0.1), WOOD_DK)
-					ab.torus(Vector3(0.18, 0.18, 0.18), Vector3(0, 0.42, -0.1), T, 0.6, Vector3(PI / 2, 0, 0))
-					ab.crystal(0.3, 0.07, Vector3(0, 0.3, -0.1))
-					tip = Vector3(0, 0.5, -0.1)
+					ab.cyl(Vector3(0.05, 1.7, 0.05), Vector3(0, -0.6, -0.25), WOOD_DK, 1.0, Vector3(PI / 2, 0, 0))
+					ab.torus(Vector3(0.18, 0.18, 0.18), Vector3(0, -0.6, -1.12), T, 0.6)
+					ab.crystal(0.3, 0.07, Vector3(0, -0.6, -1.0), Vector3(-PI / 2, 0, 0))
+					tip = Vector3(0, -0.6, -1.22)
 				"pick":
 					ab.cyl(Vector3(0.05, 0.7, 0.05), Vector3(0, -0.6, -0.25), WOOD, 1.0, Vector3(PI / 2, 0, 0))
 					ab.cyl(Vector3(0.06, 0.5, 0.06), Vector3(0, -0.6, -0.58), STEEL_DK, 0.2, Vector3(0, 0, 0))
@@ -321,47 +340,79 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 					ab.cyl(Vector3(0.12, 0.28, 0.12), Vector3(-0.05, -0.55, -0.33), Color(0.85, 0.8, 0.7), 0.0, Vector3(-PI / 2, 0, 0))
 					ab.box(Vector3(0.45, 0.05, 0.02), Vector3(-0.05, -0.55, -0.22), GLOW_RED)
 				"bow":
-					ab.box(Vector3(0.04, 0.6, 0.05), Vector3(0, -0.3, -0.12), WOOD_DK, Vector3(0.35, 0, 0))
-					ab.box(Vector3(0.04, 0.6, 0.05), Vector3(0, -0.85, -0.12), WOOD_DK, Vector3(-0.35, 0, 0))
-					ab.box(Vector3(0.05, 0.12, 0.06), Vector3(0, -0.58, -0.02), T)
-					ab.box(Vector3(0.01, 1.15, 0.01), Vector3(0, -0.58, 0.04), WHITE)
-					ab.crystal(0.12, 0.03, Vector3(0, -0.02, -0.0))
+					# limbs run along forearm z so the bow stands vertical when the arm is raised to aim
+					ab.box(Vector3(0.05, 0.05, 0.6), Vector3(0, -0.53, -0.3), WOOD_DK, Vector3(0.2, 0, 0))
+					ab.box(Vector3(0.05, 0.05, 0.6), Vector3(0, -0.53, 0.3), WOOD_DK, Vector3(-0.2, 0, 0))
+					ab.box(Vector3(0.06, 0.07, 0.14), Vector3(0, -0.6, 0), T)
+					ab.box(Vector3(0.012, 0.012, 1.16), Vector3(0, -0.44, 0), WHITE)
+					ab.crystal(0.12, 0.03, Vector3(0, -0.66, 0), Vector3(PI, 0, 0))
 		var pivot := Node3D.new()
-		pivot.position = Vector3(side * 0.33 * bulk, rig.hips_base + 0.56, 0)
-		rig.hips.add_child(pivot)
-		pivot.position = Vector3(side * 0.33 * bulk, 0.56, 0)
+		pivot.position = Vector3(side * 0.33 * bulk, 0.56 - UnitRig.SPINE_Y, 0)
+		rig.spine.add_child(pivot)
+		var um := mi(_bake("%s_uarm%d" % [key, side], ub, cr))
+		pivot.add_child(um)
+		rig.meshes.append(um)
+		var elbow := Node3D.new()
+		elbow.position = Vector3(0, -UnitRig.ELBOW, 0)
+		pivot.add_child(elbow)
 		var am := mi(_bake("%s_arm%d" % [key, side], ab, cr))
-		pivot.add_child(am)
+		elbow.add_child(am)
 		rig.meshes.append(am)
 		if side == 1:
 			rig.arm_r = pivot
+			rig.elbow_r = elbow
 			var tipn := Node3D.new()
-			tipn.position = tip
-			pivot.add_child(tipn)
+			tipn.position = tip + Vector3(0, UnitRig.ELBOW, 0)
+			elbow.add_child(tipn)
 			rig.weapon_tip = tipn
 		else:
 			rig.arm_l = pivot
+			rig.elbow_l = elbow
 
-	# ---- legs ----
+	# ---- legs: thigh (hip pivot) -> shin (knee) -> boot (ankle) ----
 	for side in [-1, 1]:
-		var lb := MeshBuilder.new()
+		var thb := MeshBuilder.new()
+		var shb := MeshBuilder.new()
+		shb.origin = Vector3(0, -UnitRig.THIGH, 0)
+		var ftb := MeshBuilder.new()
+		ftb.origin = Vector3(0, -UnitRig.THIGH - UnitRig.SHIN, 0)
 		if s.robe:
-			lb.cyl(Vector3(0.15, 0.5, 0.15), Vector3(0, -0.45, 0), AD)
+			thb.cyl(Vector3(0.16, 0.46, 0.16), Vector3(0, -0.22, 0), AD)
+			shb.cyl(Vector3(0.15, 0.44, 0.15), Vector3(0, -0.65, 0), AD, 0.85)
 		else:
-			lb.cyl(Vector3(0.19, 0.45, 0.2) * Vector3(bulk, 1, bulk), Vector3(0, -0.22, 0), AD)
-			lb.sph(Vector3(0.18, 0.16, 0.18) * Vector3(bulk, 1, bulk), Vector3(0, -0.46, -0.03), A)  # knee
-			lb.cyl(Vector3(0.18, 0.38, 0.2) * Vector3(bulk, 1, bulk), Vector3(0, -0.66, 0), A, 0.8)
-		lb.box(Vector3(0.18, 0.12, 0.32) * Vector3(bulk, 1, 1), Vector3(0, -0.9, -0.06), AD.darkened(0.25))
+			thb.cyl(Vector3(0.19, 0.47, 0.2) * Vector3(bulk, 1, bulk), Vector3(0, -0.22, 0), AD)
+			shb.sph(Vector3(0.18, 0.16, 0.18) * Vector3(bulk, 1, bulk), Vector3(0, -0.46, -0.03), A)  # knee
+			shb.cyl(Vector3(0.18, 0.4, 0.2) * Vector3(bulk, 1, bulk), Vector3(0, -0.66, 0), A, 0.8)
+		ftb.box(Vector3(0.18, 0.12, 0.32) * Vector3(bulk, 1, 1), Vector3(0, -0.9, -0.06), AD.darkened(0.25))
 		var lp := Node3D.new()
-		lp.position = Vector3(side * 0.13 * bulk, rig.hips_base - 0.02, 0)
-		rig.add_child(lp)
-		var lm := mi(_bake("%s_leg%d" % [key, side], lb, cr))
-		lp.add_child(lm)
-		rig.meshes.append(lm)
+		lp.position = Vector3(side * 0.13 * bulk, -0.02, 0)
+		rig.hips.add_child(lp)
+		var tm := mi(_bake("%s_thigh%d" % [key, side], thb, cr))
+		lp.add_child(tm)
+		rig.meshes.append(tm)
+		var kn := Node3D.new()
+		kn.position.y = -UnitRig.THIGH
+		lp.add_child(kn)
+		var sm := mi(_bake("%s_shin%d" % [key, side], shb, cr))
+		kn.add_child(sm)
+		rig.meshes.append(sm)
+		var an := Node3D.new()
+		an.position.y = -UnitRig.SHIN
+		kn.add_child(an)
+		var fm := mi(_bake("%s_foot%d" % [key, side], ftb, cr))
+		an.add_child(fm)
+		rig.meshes.append(fm)
 		if side == -1:
 			rig.leg_l = lp
+			rig.knee_l = kn
+			rig.foot_l = an
 		else:
 			rig.leg_r = lp
+			rig.knee_r = kn
+			rig.foot_r = an
+	rig.weapon = s.weapon
+	rig.offhand = s.offhand
+	rig.model = model
 	return rig
 
 
@@ -446,25 +497,40 @@ static func _build_quad(model: String) -> UnitRig:
 		var tm := mi(_bake(model + "_tail", tlb, crystal))
 		rig.tail.add_child(tm)
 		rig.meshes.append(tm)
-	# legs
+	# legs: upper (hip/shoulder pivot) + lower (knee/hock pivot); front knees fold back, hind hocks fold forward
+	var ub := MeshBuilder.new()
 	var lb := MeshBuilder.new()
+	var half := leg_len * 0.5
+	lb.origin = Vector3(0, -half, 0)
 	if model == "tortoise":
-		lb.cyl(Vector3(0.32, leg_len, 0.32), Vector3(0, -leg_len * 0.5, 0), body_col, 1.2)
+		ub.cyl(Vector3(0.34, half + 0.05, 0.34), Vector3(0, -half * 0.5, 0), body_col, 1.1)
+		lb.cyl(Vector3(0.3, half, 0.3), Vector3(0, -half * 1.5, 0), body_col, 1.25)
+		lb.sph(Vector3(0.36, 0.12, 0.4), Vector3(0, -leg_len, -0.04), body_col.darkened(0.2))
 	else:
-		lb.cyl(Vector3(0.13, leg_len * 0.55, 0.15), Vector3(0, -leg_len * 0.25, 0), body_col, 0.8)
-		lb.cyl(Vector3(0.08, leg_len * 0.5, 0.08), Vector3(0, -leg_len * 0.72, 0), dk if model == "stag" else body_col)
-		lb.sph(Vector3(0.1, 0.06, 0.13), Vector3(0, -leg_len, -0.02), INK.lightened(0.15))
-	var leg_mesh := _bake(model + "_leg", lb, crystal)
+		ub.cyl(Vector3(0.14, half + 0.06, 0.16), Vector3(0, -half * 0.5, 0), body_col, 0.75)
+		lb.cyl(Vector3(0.08, half, 0.08), Vector3(0, -half * 1.5, 0), dk if model == "stag" else body_col, 0.8)
+		lb.sph(Vector3(0.1, 0.07, 0.13), Vector3(0, -leg_len, -0.02), INK.lightened(0.15))
+	var up_mesh := _bake(model + "_uleg", ub, crystal)
+	var lo_mesh := _bake(model + "_lleg", lb, crystal)
 	var lx := width * 0.45 if model != "tortoise" else 0.85
 	var lz := len * 0.35 if model != "tortoise" else 0.8
 	for p in [Vector3(-lx, 0, -lz), Vector3(lx, 0, -lz), Vector3(-lx, 0, lz), Vector3(lx, 0, lz)]:
 		var lp := Node3D.new()
 		lp.position = p + Vector3(0, hgt, 0)
 		rig.add_child(lp)
-		var lm := mi(leg_mesh)
-		lp.add_child(lm)
+		var um := mi(up_mesh)
+		lp.add_child(um)
+		rig.meshes.append(um)
+		var kn := Node3D.new()
+		kn.position.y = -half
+		lp.add_child(kn)
+		var lm := mi(lo_mesh)
+		kn.add_child(lm)
 		rig.meshes.append(lm)
 		rig.legs.append(lp)
+		rig.knees.append(kn)
+	rig.model = model
+	rig.leg_len = leg_len
 	return rig
 
 

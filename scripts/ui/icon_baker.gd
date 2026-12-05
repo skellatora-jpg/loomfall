@@ -61,6 +61,9 @@ func _run() -> void:
 			if node is UnitRig and (node as UnitRig).kind == "quad":
 				h = 1.8
 			node.rotation.y = 0.5
+			if node is UnitRig:
+				for i in 30:
+					(node as UnitRig).animate(0.05, 0.0)
 			cam.position = Vector3(0, h * 0.62, h * 1.55)
 			cam.look_at(Vector3(0, h * 0.62, 0))
 		else:

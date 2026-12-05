@@ -16,11 +16,25 @@ renderer (must run as WebGL2). Design docs: `GDD.md` (systems), `FACTIONS.md`, `
 - Entities: `Entity` -> `Unit` / `Building`; `ResNode` for resources; `Projectile`; `Vfx` helpers.
 - Models: `ModelFactory` + `MeshBuilder` merge procedural primitives into one mesh with vertex colours.
   COLOR.a < 1 marks emissive parts. Uses the toon material plus an inverted-hull outline `next_pass`.
-  `UnitRig` animates procedurally.
+  `UnitRig` animates procedurally (see Animation below).
 - Navigation: `NavGrid` (AStarGrid2D, 1 m cells on a 192 m map). Solid values: 1 static, 2 building, 3 jump platform.
 - Control: `RTSController` (camera, selection, orders, command card) and `Possession` (third person).
 - AI: `AIPlayer` state machine (economy -> mass army -> attack, with defend interrupts).
 - Teams: 1 player, 2 AI, 3 creeps, 4 wildlife.
+
+## Animation (`unit_rig.gd`)
+- Bipeds: pelvis -> spine -> neck, shoulder -> elbow, hip -> knee -> ankle. Quads: body, head, tail,
+  four two-segment legs. `ModelFactory` builds one mesh per segment; `MeshBuilder.origin` sets the pivot.
+- Pose = array of channels (`PY`, `SPX`, `ARX`, ...). Base layer is procedural (breathing, weight shift,
+  glances, gait timed from real ground speed). Knees are solved from thigh angle and hip height so
+  feet stay on the ground.
+- Actions are key-posed clips in `_build_clips()` (`[t, ease, {channel: value}]`; channels a key
+  omits follow the base pose). Variants are chosen per weapon and per possession combo step.
+  Melee contact happens at t~0.52, so keep strikes between 0.44 and 0.6.
+- Secondary motion uses damped springs: momentum lean, cape, tail, hit flinch (`hit()`), and the
+  ragdoll-lite death (`begin_death()`: gravity topple toward the push, bounce, limp limbs).
+- Review changes visually: `xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/anim_gallery.gd -- <out_dir> walk attack death ...`
+  writes one strip per model (columns = time samples).
 
 ## Conventions
 - **Never write `var x := <expr>` when the expression is untyped** (Variant from a Dictionary,

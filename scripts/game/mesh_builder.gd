@@ -9,6 +9,7 @@ var _v := [PackedVector3Array(), PackedVector3Array()]
 var _n := [PackedVector3Array(), PackedVector3Array()]
 var _c := [PackedColorArray(), PackedColorArray()]
 var _i := [PackedInt32Array(), PackedInt32Array()]
+var origin := Vector3.ZERO   # pivot: parts are authored in parent space and shifted by -origin
 
 
 static func _arrays(key: String) -> Array:
@@ -64,6 +65,7 @@ func _append(key: String, xf: Transform3D, col: Color, surf: int = 0) -> void:
 	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var base: int = _v[surf].size()
+	xf.origin -= origin
 	var nb := xf.basis.inverse().transposed()
 	var vv: PackedVector3Array = _v[surf]
 	var nn: PackedVector3Array = _n[surf]
