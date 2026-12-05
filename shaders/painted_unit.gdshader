@@ -9,13 +9,13 @@ uniform sampler2D mask_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 team_color : source_color = vec4(1.0);
 uniform vec4 shadow_tint : source_color = vec4(0.42, 0.40, 0.68, 1.0);
 uniform float rim_strength = 0.1;
-uniform float glow_boost = 2.2;
+uniform float glow_boost = 1.35;
 
 void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb;
 	vec2 mk = texture(mask_tex, UV).rg;
 	vec3 col = mix(a, a * team_color.rgb * 1.15, mk.r);
-	ALBEDO = col;
+	ALBEDO = col * (1.0 - mk.g * 0.75);          // glow parts are lit from inside, not by the sun
 	ROUGHNESS = 1.0;
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float rim = pow(1.0 - ndv, 3.0);

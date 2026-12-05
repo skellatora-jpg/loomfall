@@ -100,9 +100,14 @@ Player faction · AI opponent faction(s) · team setup (1v1 in M1; 2v2/FFA in M2
 - **Terrain** (`shaders/terrain.gdshader`): vertex-colour splat (grass/dirt/road/rock), procedural cobblestones on
   roads (voronoi), painted noise grass, petal speckles, fog-of-war sampling.
 - **Crystals** (`shaders/crystal.gdshader`): fresnel glow, internal pulsing bands, additive.
-- **Meshes:** all procedural (`ModelFactory`): units are hierarchies of primitive meshes (helm, pauldrons, cape,
-  shield, weapon) with **procedural skeletal-style animation** (idle breathing, walk cycle, attack swings,
-  shield-raise, cast pose, death fall). Buildings: domes, spires, torii, walls.
+- **Units:** hand-painted models built in headless Blender (`tools/units/`): one mesh per rig segment
+  with a baked painted atlas (hue-shifted light ramp, AO, edge wear, metal highlight bands) and a
+  team/glow mask, drawn by `shaders/painted_unit.gdshader` with the ink outline. All 33 bipeds come from
+  the unit library's spec table; quadrupeds and the showcase knight are hand recipes. Budgets are about
+  2k triangles and a 512 px atlas for rank-and-file units, and up to 6k triangles and 1024 px for heroes
+  and large units. Animation is **procedural skeletal-style** (`UnitRig`: idle breathing, gait, key-posed
+  attacks, casts, spring secondary motion, ragdoll-lite deaths).
+- **Buildings and props:** procedural (`ModelFactory` + `MeshBuilder`): domes, spires, torii, walls, with the toon shader.
 - **Audio:** fully synthesized offline (`tools/gen_audio.py`): sword clashes, bow shots, spell whooshes,
   footsteps, UI clicks, and a pentatonic koto/strings music loop.
 - **Voices:** `tools/gen_voices.py` (edge-tts or Piper, local/free) → OGG. M1 ships text barks; voices wired in M2.

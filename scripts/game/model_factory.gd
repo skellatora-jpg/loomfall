@@ -901,7 +901,7 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 			if model == "stalker":
 				for i in 4:
 					bb.prism(Vector3(0.08, 0.25, 0.15), Vector3(0, 0.3, -0.4 + i * 0.25), Color(0.5, 0.3, 0.8, 0.4))
-	var body := mi(_bake(model + "_body" + (str(team_col) if model == "wartoad" else ""), bb, crystal))
+	var body := _seg(model, "body", team_col, model + "_body" + (str(team_col) if model == "wartoad" else ""), bb, crystal)
 	rig.hips.add_child(body)
 	rig.meshes.append(body)
 	# head
@@ -949,7 +949,7 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 	elif model == "wyvern":
 		rig.head.position = Vector3(0, 0.15, -0.75)
 	rig.hips.add_child(rig.head)
-	var hm := mi(_bake(model + "_head", hb, crystal))
+	var hm := _seg(model, "head", team_col, model + "_head", hb, crystal)
 	rig.head.add_child(hm)
 	rig.meshes.append(hm)
 	rig.weapon_tip = rig.head
@@ -966,7 +966,7 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 		rig.tail = Node3D.new()
 		rig.tail.position = Vector3(0, 0.1, len * 0.5)
 		rig.hips.add_child(rig.tail)
-		var tm := mi(_bake(model + "_tail", tlb, crystal))
+		var tm := _seg(model, "tail", team_col, model + "_tail", tlb, crystal)
 		rig.tail.add_child(tm)
 		rig.meshes.append(tm)
 	# legs: upper (hip/shoulder pivot) + lower (knee/hock pivot); front knees fold back, hind hocks fold forward
@@ -986,8 +986,6 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 		ub.cyl(Vector3(0.14, half + 0.06, 0.16), Vector3(0, -half * 0.5, 0), body_col, 0.75)
 		lb.cyl(Vector3(0.08, half, 0.08), Vector3(0, -half * 1.5, 0), dk if model == "stag" else body_col, 0.8)
 		lb.sph(Vector3(0.1, 0.07, 0.13), Vector3(0, -leg_len, -0.02), INK.lightened(0.15))
-	var up_mesh := _bake(model + "_uleg", ub, crystal)
-	var lo_mesh := _bake(model + "_lleg", lb, crystal)
 	var lx := width * 0.45 if model != "tortoise" else 0.85
 	if model == "wartoad":
 		lx = 0.7
@@ -996,13 +994,13 @@ static func _build_quad(model: String, team_col := Color.WHITE) -> UnitRig:
 		var lp := Node3D.new()
 		lp.position = p + Vector3(0, hgt, 0)
 		rig.add_child(lp)
-		var um := mi(up_mesh)
+		var um := _seg(model, "uleg", team_col, model + "_uleg", ub, crystal)
 		lp.add_child(um)
 		rig.meshes.append(um)
 		var kn := Node3D.new()
 		kn.position.y = -half
 		lp.add_child(kn)
-		var lm := mi(lo_mesh)
+		var lm := _seg(model, "lleg", team_col, model + "_lleg", lb, crystal)
 		kn.add_child(lm)
 		rig.meshes.append(lm)
 		rig.legs.append(lp)

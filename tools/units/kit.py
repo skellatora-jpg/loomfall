@@ -87,6 +87,8 @@ class Unit:
         self.tex = tex
         self.bulk = bulk
         self.parts = {}            # segment -> [objects]
+        self.palette = dict(REGIONS)   # region -> (srgb colour, look); recipes may add or override
+        self.pivot_override = {}       # segment -> pivot (quadrupeds, custom rigs)
         self.region_mats = {}
         self.tips = {}
         reset_scene()
@@ -179,6 +181,10 @@ class Unit:
         self.parts.setdefault(seg, []).append(ob)
         return ob
 
+    def color(self, region, rgb, look):
+        """Define or override a paint region for this unit."""
+        self.palette[region] = (tuple(rgb[:3]), look)
+
     def tip(self, seg, pos):
         """Weapon tip marker (Godot rig space)."""
         self.tips[seg] = pos
@@ -197,6 +203,7 @@ class Unit:
     def finish(self, out_dir):
         os.makedirs(out_dir, exist_ok=True)
         piv = pivots(self.bulk)
+        piv.update(self.pivot_override)
         segs = []
         highs = {}
         for seg, obs in self.parts.items():
@@ -315,7 +322,7 @@ def _bake(segs, unit, kind, size, highs):
     """Bake each high-detail segment onto its game mesh (selected-to-active), into one atlas."""
     img = bpy.data.images.new(f"{unit.name}_{kind}", size, size, alpha=False)
     for mat in unit.region_mats.values():
-        _build_paint_nodes(mat, kind, img)
+        _build_paint_nodes(mat, kind, img, unit.palette)
     sc = bpy.context.scene
     sc.cycles.samples = 32 if kind == "albedo" else 1
     bk = sc.render.bake
@@ -334,9 +341,9 @@ def _bake(segs, unit, kind, size, highs):
     return img
 
 
-def _build_paint_nodes(mat, kind, img):
+def _build_paint_nodes(mat, kind, img, palette):
     region = mat["region"]
-    base, look = REGIONS[region]
+    base, look = palette[region]
     base = tuple(c ** 2.2 for c in base)   # palette is authored in sRGB; Cycles bakes linear
     nt = mat.node_tree
     nt.nodes.clear()
@@ -349,7 +356,7 @@ def _build_paint_nodes(mat, kind, img):
     tex.image = img
     N.active = tex
     if kind == "mask":
-        emit.inputs["Color"].default_value = (1.0 if region in TEAM_REGIONS else 0.0, 1.0 if look == "glow" else 0.0, 0.0, 1.0)
+        emit.inputs["Color"].default_value = (1.0 if region.startswith("team") else 0.0, 1.0 if look == "glow" else 0.0, 0.0, 1.0)
         return
     if look == "glow":
         emit.inputs["Color"].default_value = (*base, 1.0)
@@ -472,6 +479,8 @@ PAINT = {
     "cloth": {"dark": 0.52, "bright": 1.08, "cool": (0.82, 0.82, 1.12), "warm": (1.06, 1.02, 0.94), "crevice": 0.42, "under": 0.8, "over": 1.06, "edge": 0.22},
     "matte": {"dark": 0.5, "bright": 1.12, "cool": (0.8, 0.82, 1.12), "warm": (1.1, 1.0, 0.88), "crevice": 0.38, "under": 0.8, "over": 1.08, "edge": 0.4},
     "wood": {"dark": 0.5, "bright": 1.12, "cool": (0.82, 0.82, 1.1), "warm": (1.12, 1.0, 0.86), "crevice": 0.4, "under": 0.82, "over": 1.06, "edge": 0.45},
+    "stone": {"dark": 0.45, "bright": 1.12, "cool": (0.85, 0.85, 1.08), "warm": (1.08, 1.02, 0.92), "crevice": 0.3, "under": 0.75, "over": 1.08, "edge": 0.5},
+    "hair": {"dark": 0.45, "bright": 1.15, "cool": (0.85, 0.82, 1.1), "warm": (1.08, 1.02, 0.95), "crevice": 0.4, "under": 0.7, "over": 1.15, "edge": 0.35},
     "skin": {"dark": 0.62, "bright": 1.06, "cool": (0.95, 0.72, 0.82), "warm": (1.06, 1.0, 0.94), "crevice": 0.55, "under": 0.88, "over": 1.04, "edge": 0.12},
     "chain": {"dark": 0.4, "bright": 1.2, "cool": (0.75, 0.85, 1.2), "warm": (1.08, 1.0, 0.9), "crevice": 0.35, "under": 0.6, "over": 1.12, "edge": 0.3},
 }

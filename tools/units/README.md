@@ -12,11 +12,22 @@ pip install bpy==5.1.2          # Blender 5.1 as a Python module (headless, incl
 ## Build
 ```bash
 python3 tools/units/build.py human_knight     # one model (~10 s)
-python3 tools/units/build.py all              # every recipe in recipes/
+python3 tools/units/build.py all              # every recipe in recipes/ plus every lib.SPECS biped
 godot --headless --import                     # let Godot pick up the new files
 ```
 Output: `assets/units/<model>/<model>.glb`, `albedo.png`, `mask.png`. `ModelFactory` uses a
 painted model automatically when its folder exists; otherwise it falls back to the code-built mesh.
+
+## Where models come from
+- **Hand recipes** (`recipes/<model>.py`) for showcase units and every quadruped. A recipe wins over a spec.
+- **The unit library** (`lib.py`) for the rest of the bipeds: `SPECS` holds one entry per model
+  (colours, `body`, `helm`, `weapon`, `offhand`, `bulk`, budget), mirroring `ModelFactory.biped_spec`.
+  `build_biped` assembles it from shared builders: bodies (plate, leather, leaf, robe, brute, bark,
+  stone), heads and helms (knight, crest, hoods, mage hat, hair, horns, elf, goblin, dwarf, treant,
+  golem, oni), weapons and off-hands. A new unit is usually one `SPECS` line; a new look is a new
+  builder there.
+- **Quadrupeds** (`quad.setup`): segments body (pivot = hips), head, tail, uleg, lleg, all authored
+  in hips space. One leg is authored at the front-left position and reused for all four.
 
 ## How a model is made
 1. **Recipe** (`recipes/<model>.py`) places primitives with `u.part(segment, region, prim, size, pos, rot, ...)`.
