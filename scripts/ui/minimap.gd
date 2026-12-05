@@ -126,11 +126,15 @@ func _draw_overlay(ov: Control) -> void:
 
 
 func _team_col(t: int) -> Color:
-	match t:
-		Defs.TEAM_PLAYER: return Color(0.3, 1.0, 0.4)
-		Defs.TEAM_AI: return Color(1.0, 0.25, 0.25)
-		Defs.TEAM_CREEP: return Color(1.0, 0.85, 0.3)
-		_: return Color(0.9, 0.9, 0.7)
+	if t == Defs.TEAM_PLAYER:
+		return Color(0.3, 1.0, 0.4)
+	if t == Defs.TEAM_CREEP:
+		return Color(1.0, 0.85, 0.3)
+	if t == Defs.TEAM_WILD:
+		return Color(0.9, 0.9, 0.7)
+	if game.is_player_side(t):
+		return Color(0.35, 0.75, 1.0)
+	return Defs.TEAM_COLORS.get(t, Color(1.0, 0.25, 0.25)).lerp(Color(1.0, 0.2, 0.2), 0.35) if t != Defs.TEAM_AI else Color(1.0, 0.25, 0.25)
 
 
 func _gui_input(event: InputEvent) -> void:

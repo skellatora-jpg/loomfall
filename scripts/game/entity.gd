@@ -32,7 +32,7 @@ func display_name() -> String:
 
 
 func is_enemy(other: Entity) -> bool:
-	if other == null or other.team == team:
+	if other == null or game.allied(other.team, team):
 		return false
 	if team == Defs.TEAM_WILD or other.team == Defs.TEAM_WILD:
 		return true

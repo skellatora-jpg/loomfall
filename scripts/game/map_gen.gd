@@ -32,14 +32,20 @@ var caches: Array = []       # {pos, platforms:[[pos, h]]}
 var unstable: Array = []
 var decor: Array = []        # {kind, pos, rot, scale}
 var ruins: Array = []        # {kind, pos, rot}
+var players := 2             # 2 = point-symmetric duel map, 4 = four corners
 
 
 func _mirror(p: Vector2) -> Vector2:
 	return Vector2(SIZE, SIZE) - p
 
 
-func generate(p_seed: int, p_biome: Dictionary, density: String) -> void:
+func generate(p_seed: int, p_biome: Dictionary, density: String, p_players := 2) -> void:
 	seed_val = p_seed
+	players = p_players
+	if players >= 3:
+		spawns = [Vector2(34, 158), Vector2(158, 34), Vector2(34, 34), Vector2(158, 158)]
+		boss_pos = Vector2(96, 22)
+		cage_pos = Vector2(96, 170)
 	biome = p_biome
 	rng.seed = p_seed
 	noise.seed = p_seed
@@ -51,9 +57,24 @@ func generate(p_seed: int, p_biome: Dictionary, density: String) -> void:
 	_place_resources(density)
 
 
+func _reflect(p: Vector2) -> Vector2:
+	return Vector2(p.x, SIZE - p.y)
+
+
+## Adds p with the map's symmetry: point mirror (duel) or four-fold (four corners).
 func _sym_add(arr: Array, p: Vector2) -> void:
 	arr.append(p)
 	arr.append(_mirror(p))
+	if players >= 3:
+		arr.append(_reflect(p))
+		arr.append(_mirror(_reflect(p)))
+
+
+func _near_spawn(p: Vector2) -> float:
+	var d := INF
+	for s in spawns:
+		d = minf(d, p.distance_to(s))
+	return d
 
 
 func _layout() -> void:
@@ -63,12 +84,18 @@ func _layout() -> void:
 	var boss_road := PackedVector2Array([Vector2(40, 104), Vector2(34, 78), Vector2(36, 54), Vector2(32, 36)])
 	var side := PackedVector2Array([Vector2(66, 128), Vector2(86, 140), Vector2(100, 150)])
 	var cache_road := PackedVector2Array([Vector2(82, 110), Vector2(70, 100), Vector2(60, 98)])
-	for r in [main, exp_road, boss_road, side, cache_road]:
-		roads.append(r)
-		var m := PackedVector2Array()
-		for p in r:
-			m.append(_mirror(p))
-		roads.append(m)
+	var base_roads := [main, exp_road, boss_road, side, cache_road]
+	if players >= 3:
+		base_roads = [main, exp_road, side, cache_road]
+	for r in base_roads:
+		_add_road(r)
+	if players >= 3:
+		for r in base_roads:
+			var rr := PackedVector2Array()
+			for q in r:
+				rr.append(_reflect(q))
+			_add_road(rr)
+		_add_road(PackedVector2Array([Vector2(96, 96), Vector2(98, 62), Vector2(96, 34)]))
 	# ridges creating lanes & chokepoints
 	var rd := [
 		[Vector2(58, 84), Vector2(76, 68), 7.0, 4.0],
@@ -76,15 +103,28 @@ func _layout() -> void:
 		[Vector2(14, 120), Vector2(26, 112), 6.0, 4.0],
 		[Vector2(56, 22), Vector2(70, 40), 7.0, 3.5],
 	]
+	if players >= 3:
+		rd = [[Vector2(60, 88), Vector2(72, 76), 6.0, 3.5], [Vector2(8, 96), Vector2(22, 96), 6.0, 4.0]]
 	for r in rd:
 		ridges.append(r)
 		ridges.append([_mirror(r[0]), _mirror(r[1]), r[2], r[3]])
+		if players >= 3:
+			ridges.append([_reflect(r[0]), _reflect(r[1]), r[2], r[3]])
+			ridges.append([_mirror(_reflect(r[0])), _mirror(_reflect(r[1])), r[2], r[3]])
 	# flattened areas: bases, shrine, cage, boss
 	for s in spawns:
 		flats.append([s, 20.0])
 	flats.append([shrine_pos, 10.0])
 	flats.append([cage_pos, 9.0])
 	flats.append([boss_pos, 12.0])
+
+
+func _add_road(r: PackedVector2Array) -> void:
+	roads.append(r)
+	var m := PackedVector2Array()
+	for p in r:
+		m.append(_mirror(p))
+	roads.append(m)
 
 
 static func seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
@@ -276,7 +316,7 @@ func _place_resources(density: String) -> void:
 	# wildlife
 	for i in int(4 * dens):
 		var p := Vector2(rng.randf_range(30, 160), rng.randf_range(30, 160))
-		if _free(p, 5.0, 2.0) and p.distance_to(spawns[0]) > 30 and p.distance_to(spawns[1]) > 30:
+		if _free(p, 5.0, 2.0) and _near_spawn(p) > 30:
 			wildlife.append({"pos": p, "id": "stag", "count": rng.randi_range(2, 4)})
 	# unstable crystals near the center roads
 	for p in [Vector2(86, 102), Vector2(74, 118)]:
@@ -314,8 +354,11 @@ func _place_resources(density: String) -> void:
 						decor.append({"kind": "lantern", "pos": lp, "rot": 0.0, "scale": 1.0})
 						_occupy(lp, 0.8)
 				t += 7.0
-	for tp in [Vector2(46, 148), Vector2(37, 70)]:
-		for p in [tp, _mirror(tp)]:
+	var torii := []
+	for tp in [Vector2(46, 148), Vector2(37, 70) if players < 3 else Vector2(60, 98)]:
+		_sym_add(torii, tp)
+	for p in torii:
+		if true:
 			var dirv := Vector2(1, -1).normalized()
 			decor.append({"kind": "torii", "pos": p, "rot": atan2(dirv.x, dirv.y), "scale": 1.0})
 	# rocks (blocking)
@@ -337,7 +380,7 @@ func _place_resources(density: String) -> void:
 		attempts += 1
 		var p := Vector2(rng.randf_range(10, 96), rng.randf_range(10, 182))
 		var f := fn.get_noise_2d(p.x, p.y)
-		var near_base := minf(p.distance_to(spawns[0]), p.distance_to(spawns[1]))
+		var near_base := _near_spawn(p)
 		var want := f > 0.12 and near_base > 26.0
 		if not want:
 			continue
@@ -356,7 +399,8 @@ func _place_resources(density: String) -> void:
 
 
 func _sym_add_camp(p: Vector2, units: Array) -> void:
-	camps.append({"pos": p, "units": units})
-	camps.append({"pos": _mirror(p), "units": units})
-	_occupy(p, 3.0)
-	_occupy(_mirror(p), 3.0)
+	var ps := []
+	_sym_add(ps, p)
+	for q in ps:
+		camps.append({"pos": q, "units": units})
+		_occupy(q, 3.0)

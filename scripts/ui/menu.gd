@@ -154,9 +154,18 @@ func _show_skirmish() -> void:
 		if not f.playable:
 			dis.append(i)
 		i += 1
+	var fac_r := [["Random", "random"]] + fac
+	var dis_r := []
+	for d in dis:
+		dis_r.append(d + 1)
 	_row("Your faction", _option("pf", fac, 0, dis))
-	_row("Opponent faction", _option("af", fac, 1, dis))
-	_row("Team setup", _option("teams", [["1 v 1", "1v1"], ["2 v 2 — Milestone 2", "2v2"], ["Free-for-all — Milestone 2", "ffa"]], 0, [1, 2]))
+	_row("Opponent faction", _option("af", fac_r, 2, dis_r))
+	var ts := _option("teams", [["1 v 1", "1v1"], ["2 v 2 (you + AI ally)", "2v2"], ["Free-for-all (4 players)", "ffa"]], 0)
+	_row("Team setup", ts)
+	_row("Ally / third faction", _option("f3", fac_r, 0, dis_r))
+	_row("Fourth faction", _option("f4", fac_r, 0, dis_r))
+	ts.item_selected.connect(_on_teams_changed)
+	_on_teams_changed(0)
 	_row("AI difficulty", _option("diff", [["Squire (Easy)", "squire"], ["Knight (Normal)", "knight"], ["Warlord (Hard)", "warlord"]], 1))
 	_row("Neutral world density", _option("dens", [["Sparse", "sparse"], ["Normal", "normal"], ["Wild", "wild"]], 1))
 	var biomes := []
@@ -191,6 +200,23 @@ func _show_skirmish() -> void:
 	footer.add_child(start)
 
 
+func _on_teams_changed(_i: int) -> void:
+	var four: bool = _val("teams") != "1v1"
+	(opts.f3 as OptionButton).get_parent().visible = four
+	(opts.f4 as OptionButton).get_parent().visible = four
+
+
+func _fac(key: String) -> String:
+	var v: String = _val(key)
+	if v != "random":
+		return v
+	var ks := []
+	for k in Defs.FACTIONS:
+		if Defs.FACTIONS[k].get("playable", false):
+			ks.append(k)
+	return ks[randi() % ks.size()]
+
+
 func _val(key: String):
 	var o: OptionButton = opts[key]
 	return o.get_item_metadata(o.selected)
@@ -198,8 +224,9 @@ func _val(key: String):
 
 func _start() -> void:
 	Audio.play("horn")
-	var cfg := {"player_faction": _val("pf"), "ai_faction": _val("af"), "difficulty": _val("diff"), "density": _val("dens"),
-		"biome": _val("biome"), "start_res": _val("res"), "seed": int(opts.seed.value), "shadows": _val("shadows")}
+	var cfg := {"player_faction": _val("pf"), "ai_faction": _fac("af"), "difficulty": _val("diff"), "density": _val("dens"),
+		"biome": _val("biome"), "start_res": _val("res"), "seed": int(opts.seed.value), "shadows": _val("shadows"),
+		"mode": _val("teams"), "extra_factions": [_fac("f3"), _fac("f4")]}
 	Main.I.start_skirmish(cfg)
 
 
@@ -263,3 +290,7 @@ func _show_help() -> void:
 func _show_credits() -> void:
 	_clear("Credits")
 	_text("[color=#c8d0e0]Design, code, procedural models, shaders, UI skin, SFX and music: generated for this project.\nEngine: [b]Godot 4[/b] (MIT).\nFonts: [b]Cinzel[/b] & [b]Cinzel Decorative[/b] by Natanael Gama, [b]Philosopher[/b] by Jovanny Lemonad — SIL Open Font License 1.1.\nNo third-party art, sound or music assets are used: every mesh is built from code, every sound is synthesized.[/color]")
+
+
+func open_campaign() -> void:
+	_show_campaign()

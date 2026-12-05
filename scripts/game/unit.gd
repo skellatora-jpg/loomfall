@@ -352,7 +352,7 @@ func _auto_engage(delta: float, hold := false, attack_move := false) -> void:
 			target = last_attacker
 		else:
 			return
-	if target and (not is_instance_valid(target) or not target.alive or target.team == team):
+	if target and (not is_instance_valid(target) or not target.alive or game.allied(target.team, team)):
 		target = null
 	scan_timer -= delta
 	if scan_timer <= 0.0:

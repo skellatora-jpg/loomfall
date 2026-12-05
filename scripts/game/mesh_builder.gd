@@ -4,11 +4,32 @@ extends RefCounted
 ## Two surfaces: 0 = toon (vertex-coloured), 1 = crystal (glowing).
 
 static var _cache := {}
+static var _smooth_cache := {}
+## Colour -> surface material id (shader patterns). Filled by ModelFactory.
+static var default_mats := {}
+## Temporary colour -> material map used while one model is being built.
+static var scope_mats := {}
+
+# Surface material ids (read by toon.gdshader from UV.x)
+const M_PLAIN := 0
+const M_METAL := 1
+const M_BRICK := 2
+const M_WOOD := 3
+const M_ROOF := 4
+const M_PANEL := 5
+const M_LEAF := 6
+const M_GRASS := 7
+const M_CLOTH := 8
+const M_ROCK := 9
 
 var _v := [PackedVector3Array(), PackedVector3Array()]
 var _n := [PackedVector3Array(), PackedVector3Array()]
 var _c := [PackedColorArray(), PackedColorArray()]
 var _i := [PackedInt32Array(), PackedInt32Array()]
+var _m := [PackedVector2Array(), PackedVector2Array()]
+var _o := [PackedFloat32Array(), PackedFloat32Array()]
+var mat := -1                 # forced material id for following parts (-1 = by colour)
+var mats := {}                # per-builder colour -> material overrides
 var origin := Vector3.ZERO   # pivot: parts are authored in parent space and shifted by -origin
 
 
@@ -56,6 +77,20 @@ static func _arrays(key: String) -> Array:
 			m = t
 	var arr := m.get_mesh_arrays()
 	_cache[key] = arr
+	# smoothed normals (averaged over coincident vertices) so the inverted-hull outline has no gaps
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var acc := {}
+	for k in verts.size():
+		var q := (verts[k] * 1000.0).round()
+		acc[q] = acc.get(q, Vector3.ZERO) + norms[k]
+	var sm := PackedVector3Array()
+	sm.resize(verts.size())
+	for k in verts.size():
+		var q := (verts[k] * 1000.0).round()
+		var nv: Vector3 = acc[q]
+		sm[k] = nv.normalized() if nv.length() > 0.001 else norms[k]
+	_smooth_cache[key] = sm
 	return arr
 
 
@@ -64,7 +99,14 @@ func _append(key: String, xf: Transform3D, col: Color, surf: int = 0) -> void:
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var smn: PackedVector3Array = _smooth_cache[key]
 	var base: int = _v[surf].size()
+	var mid: int = mat
+	if mid < 0:
+		mid = mats.get(col, scope_mats.get(col, default_mats.get(col, M_PLAIN)))
+	var muv := Vector2(float(mid), 0.0)
+	var mm: PackedVector2Array = _m[surf]
+	var oo: PackedFloat32Array = _o[surf]
 	xf.origin -= origin
 	var nb := xf.basis.inverse().transposed()
 	var vv: PackedVector3Array = _v[surf]
@@ -75,12 +117,20 @@ func _append(key: String, xf: Transform3D, col: Color, surf: int = 0) -> void:
 		vv.append(xf * verts[k])
 		nn.append((nb * norms[k]).normalized())
 		cc.append(col)
+		mm.append(muv)
+		var so := (nb * smn[k]).normalized()
+		oo.append(so.x)
+		oo.append(so.y)
+		oo.append(so.z)
+		oo.append(0.0)
 	for k in ind:
 		ii.append(base + k)
 	_v[surf] = vv
 	_n[surf] = nn
 	_c[surf] = cc
 	_i[surf] = ii
+	_m[surf] = mm
+	_o[surf] = oo
 
 
 static func xf(pos: Vector3, scl: Vector3, rot := Vector3.ZERO) -> Transform3D:
@@ -93,7 +143,7 @@ func box(size: Vector3, pos: Vector3, col: Color, rot := Vector3.ZERO, surf := 0
 	return self
 
 
-func sph(size: Vector3, pos: Vector3, col: Color, rot := Vector3.ZERO, segs := 10, rings := 6, surf := 0) -> MeshBuilder:
+func sph(size: Vector3, pos: Vector3, col: Color, rot := Vector3.ZERO, segs := 14, rings := 8, surf := 0) -> MeshBuilder:
 	_append("sph:%d:%d" % [segs, rings], xf(pos, size, rot), col, surf)
 	return self
 
@@ -104,7 +154,7 @@ func hemi(size: Vector3, pos: Vector3, col: Color, rot := Vector3.ZERO, segs := 
 
 
 ## Cylinder/cone. taper = top radius relative to bottom (0 = cone). size = (diameter_x, height, diameter_z)
-func cyl(size: Vector3, pos: Vector3, col: Color, taper := 1.0, rot := Vector3.ZERO, segs := 10, surf := 0) -> MeshBuilder:
+func cyl(size: Vector3, pos: Vector3, col: Color, taper := 1.0, rot := Vector3.ZERO, segs := 12, surf := 0) -> MeshBuilder:
 	_append("cyl:%s:%d" % [str(snappedf(taper * 0.5, 0.01)), segs], xf(pos, size, rot), col, surf)
 	return self
 
@@ -143,7 +193,9 @@ func build(toon_mat: Material = null, crystal_mat: Material = null) -> ArrayMesh
 		arr[Mesh.ARRAY_NORMAL] = _n[s]
 		arr[Mesh.ARRAY_COLOR] = _c[s]
 		arr[Mesh.ARRAY_INDEX] = _i[s]
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		arr[Mesh.ARRAY_TEX_UV] = _m[s]
+		arr[Mesh.ARRAY_CUSTOM0] = _o[s]
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var idx := mesh.get_surface_count() - 1
 		if s == 0 and toon_mat:
 			mesh.surface_set_material(idx, toon_mat)

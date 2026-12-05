@@ -6,9 +6,9 @@ extends Node
 
 var game: Game
 var focus := Vector3(40, 0, 150)
-var dist := 46.0
+var dist := 34.0
 var yaw := deg_to_rad(-38.0)
-var pitch := deg_to_rad(54.0)
+var pitch := deg_to_rad(52.0)
 var selection: Array = []
 var groups := {}
 var mode := ""             # "", "attack", "build"

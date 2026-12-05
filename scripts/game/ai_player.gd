@@ -35,6 +35,8 @@ func update(delta: float) -> void:
 	if think_t > 0.0:
 		return
 	think_t = diff.think
+	if game.teams.has(team) and game.teams[team].get("eliminated", false):
+		return
 	var hq := game.hq_of(team)
 	if hq == null:
 		return
@@ -201,7 +203,7 @@ func _military(hq: Building) -> void:
 			if army.size() >= _wave_size():
 				state = State.ATTACK
 				wave += 1
-				var tgt := game.hq_of(Defs.TEAM_PLAYER if team != Defs.TEAM_PLAYER else Defs.TEAM_AI)
+				var tgt := game.nearest_enemy_hq(team, hq.p2())
 				attack_target = tgt.p2() if tgt else Vector2(96, 96)
 				for u in army:
 					u.issue({"type": "attack_move", "pos": attack_target})

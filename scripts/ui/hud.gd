@@ -442,16 +442,24 @@ func _quit_to_menu() -> void:
 	Main.I.goto_menu()
 
 
-func show_end(win: bool) -> void:
+func show_end(win: bool, reason := "") -> void:
 	var r := _menu_panel("VICTORY" if win else "DEFEAT")
 	end_panel = r[0]
 	var v: VBoxContainer = r[1]
 	var sub := Label.new()
 	sub.text = "The dawn holds over %s." % game.biome.name if win else "The ley-lines of %s fall silent." % game.biome.name
+	if reason != "":
+		sub.text = reason
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.custom_minimum_size = Vector2(520, 0)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var st: Dictionary = game.teams[Defs.TEAM_PLAYER].stats
-	var es: Dictionary = game.teams[Defs.TEAM_AI].stats
+	var es := {"trained": 0, "lost": 0, "kills": 0, "gathered": 0}
+	for t in game.player_teams:
+		if game.hostile(t, Defs.TEAM_PLAYER):
+			for k in es:
+				es[k] += game.teams[t].stats[k]
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 40)
@@ -462,12 +470,37 @@ func show_end(win: bool) -> void:
 			l.text = str(c)
 			l.theme_type_variation = "Value" if row[0] != "" else "Header"
 			grid.add_child(l)
-	var b := Button.new()
-	b.text = "Return to Main Menu"
-	b.theme_type_variation = "BigButton"
-	b.pressed.connect(_quit_to_menu)
-	v.add_child(b)
+	if game.config.has("mission"):
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 14)
+		v.add_child(hb)
+		var b1 := Button.new()
+		b1.text = "Continue" if win else "Retry Mission"
+		b1.theme_type_variation = "BigButton"
+		b1.pressed.connect(_mission_next.bind(win))
+		hb.add_child(b1)
+		var b2 := Button.new()
+		b2.text = "Campaign Map"
+		b2.theme_type_variation = "BigButton"
+		b2.pressed.connect(_quit_to_campaign)
+		hb.add_child(b2)
+	else:
+		var b := Button.new()
+		b.text = "Return to Main Menu"
+		b.theme_type_variation = "BigButton"
+		b.pressed.connect(_quit_to_menu)
+		v.add_child(b)
 	end_panel.visible = true
+
+
+func _mission_next(win: bool) -> void:
+	Audio.play("click")
+	Main.I.mission_finished(game.config.mission, win, true)
+
+
+func _quit_to_campaign() -> void:
+	Audio.play("click")
+	Main.I.mission_finished(game.config.mission, false, false)
 
 
 # ---------------------------------------------------------------------- per frame
@@ -485,7 +518,7 @@ func _process(delta: float) -> void:
 	res_labels.sup.add_theme_color_override("font_color", Color(1, 0.45, 0.4) if used >= cap else UITheme.CREAM)
 	var bl: String = td.get("blessing", "")
 	clock_label.text = _fmt_time(game.time) + ("   Blessed %ds" % int(td.blessing_t) if bl != "" else "")
-	ai_label.text = "Enemy: %s — %s" % [Defs.FACTIONS[game.faction_of(Defs.TEAM_AI)].name, Defs.DIFFICULTY[game.config.get("difficulty", "knight")].name]
+	ai_label.text = _opponents_text()
 	var poss := game.possession.active or game.possession.transitioning
 	console.visible = not poss
 	top_bar.visible = true
@@ -503,6 +536,27 @@ func _process(delta: float) -> void:
 	_update_cursor()
 	if portrait_rig and is_instance_valid(portrait_rig) and portrait_rig is UnitRig:
 		(portrait_rig as UnitRig).animate(delta, 0.0)
+
+
+func _opponents_text() -> String:
+	if game.config.has("mission"):
+		return game.config.get("mission_title", "")
+	var foes := []
+	var friends := []
+	for t in game.player_teams:
+		if t == Defs.TEAM_PLAYER:
+			continue
+		if game.teams[t].eliminated:
+			continue
+		var n: String = Defs.FACTIONS[game.faction_of(t)].short
+		if game.hostile(t, Defs.TEAM_PLAYER):
+			foes.append(n)
+		else:
+			friends.append(n)
+	var txt := "Enemy: %s — %s" % [", ".join(foes), Defs.DIFFICULTY[game.config.get("difficulty", "knight")].name]
+	if not friends.is_empty():
+		txt += "   Ally: " + ", ".join(friends)
+	return txt
 
 
 func _fmt_time(t: float) -> String:
@@ -790,7 +844,7 @@ func _draw_overlay() -> void:
 				continue
 			var sp := cam.unproject_position(top)
 			var w := clampf(1400.0 / d, 22.0, 70.0) * (1.6 if u.def_id == "guardian" else (1.2 if u.is_hero else 1.0))
-			var col := Color(0.3, 0.9, 0.4) if u.team == Defs.TEAM_PLAYER else (Color(0.95, 0.3, 0.3) if u.team == Defs.TEAM_AI else Color(0.95, 0.8, 0.3))
+			var col := Color(0.3, 0.9, 0.4) if u.team == Defs.TEAM_PLAYER else (Color(0.35, 0.75, 1.0) if game.is_player_side(u.team) else (Color(0.95, 0.3, 0.3) if u.team in game.player_teams else Color(0.95, 0.8, 0.3)))
 			overlay.draw_rect(Rect2(sp - Vector2(w * 0.5 + 1, 1), Vector2(w + 2, 6)), Color(0.03, 0.03, 0.06, 0.85))
 			overlay.draw_rect(Rect2(sp - Vector2(w * 0.5, 0), Vector2(w * hpf, 4)), col)
 			if u.shield_hp > 0:
@@ -814,7 +868,7 @@ func _draw_overlay() -> void:
 			var d := cam.global_position.distance_to(top)
 			var sp := cam.unproject_position(top)
 			var w := clampf(3000.0 / d, 40.0, 140.0)
-			var col := Color(0.3, 0.9, 0.4) if b.team == Defs.TEAM_PLAYER else (Color(0.95, 0.3, 0.3) if b.team == Defs.TEAM_AI else Color(0.95, 0.8, 0.3))
+			var col := Color(0.3, 0.9, 0.4) if b.team == Defs.TEAM_PLAYER else (Color(0.35, 0.75, 1.0) if game.is_player_side(b.team) else (Color(0.95, 0.3, 0.3) if b.team in game.player_teams else Color(0.95, 0.8, 0.3)))
 			overlay.draw_rect(Rect2(sp - Vector2(w * 0.5 + 1, 1), Vector2(w + 2, 7)), Color(0.03, 0.03, 0.06, 0.85))
 			overlay.draw_rect(Rect2(sp - Vector2(w * 0.5, 0), Vector2(w * hpf, 5)), col)
 			if not b.complete:

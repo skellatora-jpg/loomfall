@@ -29,6 +29,10 @@ func _ready() -> void:
 	if "--autotest" in OS.get_cmdline_user_args():
 		_autotest()
 		return
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			_shot(a.substr(7))
+			return
 	var hash := ""
 	if OS.has_feature("web"):
 		hash = str(JavaScriptBridge.eval("window.location.hash", true))
@@ -118,10 +122,23 @@ func _autotest() -> void:
 	loading.visible = false
 	game = Game.new()
 	add_child(game)
-	game.start({"seed": 4242, "biome": "sanctuary", "density": "normal", "player_faction": "sun", "ai_faction": "abyss", "difficulty": "warlord", "start_res": "high"})
+	var mode := "1v1"
+	var biome := "sanctuary"
+	var pf := "sun"
+	var af := "abyss"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--mode="):
+			mode = a.substr(7)
+		elif a.begins_with("--biome="):
+			biome = a.substr(8)
+		elif a.begins_with("--pf="):
+			pf = a.substr(5)
+		elif a.begins_with("--af="):
+			af = a.substr(5)
+	game.start({"seed": 4242, "biome": biome, "density": "normal", "player_faction": pf, "ai_faction": af, "difficulty": "warlord", "start_res": "high", "mode": mode})
 	# give the player an AI too so both sides play
 	var ai := AIPlayer.new()
-	ai.setup(game, Defs.TEAM_PLAYER, "sun", "warlord")
+	ai.setup(game, Defs.TEAM_PLAYER, pf, "warlord")
 	game.ais.append(ai)
 	print("[autotest] units=%d buildings=%d resources=%d" % [game.units.size(), game.buildings.size(), game.resources.size()])
 	var t0 := Time.get_ticks_msec()
@@ -141,4 +158,54 @@ func _autotest() -> void:
 			print("[autotest] t=%.0f units=%d buildings=%d p_res=%s ai=%s" % [game.time, game.units.size(), game.buildings.size(), str(game.teams[1].res), game.ais[0].state_name])
 	Engine.time_scale = 1.0
 	print("[autotest] done t=%.1f frames=%d real=%.1fs units=%d buildings=%d over=%s" % [game.time, frames, (Time.get_ticks_msec() - t0) / 1000.0, game.units.size(), game.buildings.size(), str(game.game_over)])
+	get_tree().quit()
+
+
+# ------------------------------------------------------------------ campaign flow
+func mission_finished(mission_id: String, win: bool, advance: bool) -> void:
+	if win:
+		Campaign.mark_complete(mission_id)
+	if advance and not win:
+		start_mission(mission_id)
+		return
+	goto_campaign()
+
+
+func start_mission(mission_id: String) -> void:
+	var cfg := Campaign.build_config(mission_id)
+	await start_skirmish(cfg)
+
+
+func goto_campaign() -> void:
+	await goto_menu()
+	if menu:
+		menu.open_campaign()
+
+
+# ------------------------------------------------------------------ screenshot hook (dev)
+## --shot=<out.png> [--biome=x] [--pf=x] [--af=x] [--possess] [--cam=x,z,zoom]: start a skirmish, wait, save a frame.
+func _shot(out: String) -> void:
+	var biome := "sanctuary"
+	var pf := "sun"
+	var af := "abyss"
+	var possess := false
+	var wait := 4.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--biome="):
+			biome = a.substr(8)
+		elif a.begins_with("--pf="):
+			pf = a.substr(5)
+		elif a.begins_with("--af="):
+			af = a.substr(5)
+		elif a == "--possess":
+			possess = true
+		elif a.begins_with("--wait="):
+			wait = float(a.substr(7))
+	await start_skirmish({"seed": 777, "biome": biome, "density": "normal", "player_faction": pf, "ai_faction": af, "difficulty": "knight"})
+	await get_tree().create_timer(1.0).timeout
+	if possess:
+		game.rts.possess_random()
+	await get_tree().create_timer(wait).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out)
 	get_tree().quit()

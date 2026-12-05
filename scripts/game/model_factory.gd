@@ -4,6 +4,9 @@ class_name ModelFactory
 
 static var toon_mat: ShaderMaterial
 static var toon_mat_noline: ShaderMaterial
+static var toon_mat_grass: ShaderMaterial
+static var cape_mat: ShaderMaterial
+static var cape_outline_mat: ShaderMaterial
 static var outline_mat: ShaderMaterial
 static var crystal_mats := {}
 static var _mesh_cache := {}
@@ -11,10 +14,10 @@ static var _ready := false
 
 # palette
 const INK := Color(0.07, 0.06, 0.10)
-const STEEL := Color(0.78, 0.82, 0.90)
-const STEEL_DK := Color(0.42, 0.46, 0.58)
+const STEEL := Color(0.64, 0.7, 0.82)
+const STEEL_DK := Color(0.34, 0.38, 0.52)
 const GOLD := Color(0.95, 0.76, 0.32)
-const WHITE := Color(0.95, 0.94, 0.90)
+const WHITE := Color(0.88, 0.88, 0.9)
 const SKIN := Color(0.98, 0.82, 0.70)
 const LEATHER := Color(0.45, 0.30, 0.20)
 const WOOD := Color(0.48, 0.32, 0.20)
@@ -28,6 +31,7 @@ const BLOOD := Color(0.85, 0.12, 0.18)
 const TORII := Color(0.85, 0.22, 0.16)
 const SLATE_ROOF := Color(0.27, 0.30, 0.40)
 const DOME := Color(0.36, 0.44, 0.62)
+const ROOF_RED := Color(0.62, 0.22, 0.28)
 # emissive colours (alpha < 1 => glow)
 const GLOW_CYAN := Color(0.35, 0.95, 1.0, 0.25)
 const GLOW_RED := Color(1.0, 0.25, 0.2, 0.3)
@@ -39,6 +43,12 @@ static func init() -> void:
 	if _ready:
 		return
 	_ready = true
+	var MB := MeshBuilder
+	MB.default_mats = {
+		STEEL: MB.M_METAL, STEEL_DK: MB.M_METAL, GOLD: MB.M_METAL, OBSIDIAN_HI: MB.M_METAL,
+		STONE: MB.M_BRICK, STONE_DK: MB.M_BRICK, CREAM: MB.M_BRICK, WOOD: MB.M_WOOD, WOOD_DK: MB.M_WOOD,
+		SLATE_ROOF: MB.M_ROOF, ROOF_RED: MB.M_ROOF, DOME: MB.M_PANEL, OBSIDIAN: MB.M_ROCK,
+	}
 	outline_mat = ShaderMaterial.new()
 	outline_mat.shader = load("res://shaders/outline.gdshader")
 	toon_mat = ShaderMaterial.new()
@@ -46,6 +56,14 @@ static func init() -> void:
 	toon_mat.next_pass = outline_mat
 	toon_mat_noline = ShaderMaterial.new()
 	toon_mat_noline.shader = toon_mat.shader
+	cape_mat = ShaderMaterial.new()
+	cape_mat.shader = load("res://shaders/cape.gdshader")
+	cape_outline_mat = ShaderMaterial.new()
+	cape_outline_mat.shader = load("res://shaders/cape_outline.gdshader")
+	toon_mat_grass = ShaderMaterial.new()
+	toon_mat_grass.shader = toon_mat.shader
+	toon_mat_grass.set_shader_parameter("wind", 1.0)
+	toon_mat_grass.set_shader_parameter("rim_strength", 0.12)
 	var cshader: Shader = load("res://shaders/crystal.gdshader")
 	for k in ["cyan", "red", "unstable", "gold", "ice", "ember"]:
 		var m := ShaderMaterial.new()
@@ -126,6 +144,87 @@ static func biped_spec(model: String, team_col: Color) -> Dictionary:
 	return s
 
 
+## Cloth cape: one curved, pleated sheet that wraps the shoulders and flares at the hem, plus a
+## darker lining sheet. UV.y = hang (0 shoulders .. 1 hem) drives the cloth shader's bending.
+static func cape_mesh(key: String, width: float, length: float, C: Color, T: Color) -> ArrayMesh:
+	var ck := key + "_clothcape"
+	if _mesh_cache.has(ck):
+		return _mesh_cache[ck]
+	var cols := 14
+	var hs := [0.0, 0.05, 0.14, 0.25, 0.37, 0.49, 0.61, 0.72, 0.82, 0.9, 0.935, 0.965, 1.0]
+	var rows := hs.size()
+	var grid := []
+	for r in rows:
+		var h: float = hs[r]
+		var row := []
+		for c in cols:
+			var u := float(c) / float(cols - 1) * 2.0 - 1.0
+			var hw := width * 0.5 * (1.0 + 0.45 * h)
+			var x := u * hw
+			var z := -0.16 * u * u * (1.0 - h) * (1.0 - h)                  # wraps round the shoulders
+			z += 0.035 * sin(u * PI * 3.0 + 0.5) * (0.15 + h)                 # pleats deepen toward the hem
+			z += 0.05 * h * h                                                  # hem stands off the legs
+			var y := -h * length
+			if r == rows - 1:
+				y -= 0.035 * sin(u * PI * 3.0 + 0.5)                          # scalloped hem
+			row.append(Vector3(x, y, z))
+		grid.append(row)
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var custom := PackedFloat32Array()
+	var idx := PackedInt32Array()
+	var lining := C.darkened(0.4).lerp(Color(0.12, 0.1, 0.16), 0.3)
+	for side in 2:                                     # 0 = outer (faces +z), 1 = lining (faces -z)
+		var base := verts.size()
+		for r in rows:
+			for c in cols:
+				var p: Vector3 = grid[r][c]
+				var pr: Vector3 = grid[r][mini(c + 1, cols - 1)] - grid[r][maxi(c - 1, 0)]
+				var pd: Vector3 = grid[mini(r + 1, rows - 1)][c] - grid[maxi(r - 1, 0)][c]
+				var n := pd.cross(pr).normalized()
+				if n.z < 0.0:
+					n = -n
+				var h: float = hs[r]
+				var col := C
+				if h >= 0.93:
+					col = T
+				elif r == 0:
+					col = T
+				if side == 1:
+					n = -n
+					p += n * 0.018
+					col = lining if h < 0.93 else T.darkened(0.3)
+				verts.append(p)
+				norms.append(n)
+				colors.append(col)
+				uvs.append(Vector2(8.0, h))
+				custom.append_array([n.x, n.y, n.z, 0.0])
+		for r in rows - 1:
+			for c in cols - 1:
+				var i0 := base + r * cols + c
+				var i1 := i0 + 1
+				var i2 := i0 + cols
+				var i3 := i2 + 1
+				if side == 1:
+					idx.append_array([i0, i2, i1, i1, i2, i3])
+				else:
+					idx.append_array([i0, i1, i2, i1, i3, i2])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_COLOR] = colors
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_CUSTOM0] = custom
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	_mesh_cache[ck] = m
+	return m
+
+
 static func build_unit(model: String, team_col: Color) -> UnitRig:
 	init()
 	match model:
@@ -139,7 +238,7 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 	var key := model + str(team_col)
 	var rig := UnitRig.new()
 	rig.kind = "biped"
-	rig.scale = Vector3.ONE * float(s.scale)
+	rig.scale = Vector3.ONE * float(s.scale) * 1.15
 	rig.heavy = float(s.scale) > 1.6
 	var bulk: float = s.bulk
 	var A: Color = s.armor
@@ -148,6 +247,15 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 	var C: Color = s.cloth
 	var cr: String = s.crystal
 	var glow := GLOW_CYAN if cr == "cyan" else (GLOW_RED if cr == "red" else GLOW_PURPLE)
+	var MB := MeshBuilder
+	MB.scope_mats = {C: MB.M_CLOTH, C.darkened(0.2): MB.M_CLOTH, T: MB.M_METAL}
+	if not s.robe and s.helm in ["knight", "crest", "horned_helm", "hair", "oni"]:
+		MB.scope_mats[A] = MB.M_METAL
+		MB.scope_mats[AD] = MB.M_METAL
+		MB.scope_mats[A.lightened(0.15)] = MB.M_METAL
+	elif s.robe:
+		MB.scope_mats[A] = MB.M_CLOTH
+		MB.scope_mats[AD] = MB.M_CLOTH
 
 	# ---- torso (incl. head) ----
 	var pb := MeshBuilder.new()                       # pelvis: belt, skirt, tabard
@@ -170,18 +278,27 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 		pb.box(Vector3(0.24 * bulk, 0.04, 0.035), Vector3(0, 0.12, -0.2), T)
 	# pauldrons
 	for sx in [-1.0, 1.0]:
-		tb.sph(Vector3(0.3, 0.22, 0.3) * Vector3(bulk, 1, 1), Vector3(sx * 0.3 * bulk, 0.6, 0), A, Vector3(0, 0, sx * -0.3))
-		tb.box(Vector3(0.22 * bulk, 0.04, 0.26), Vector3(sx * 0.32 * bulk, 0.56, 0), T, Vector3(0, 0, sx * -0.3))
+		tb.sph(Vector3(0.34, 0.24, 0.34) * Vector3(bulk, 1, 1), Vector3(sx * 0.31 * bulk, 0.61, 0), A, Vector3(0, 0, sx * -0.3))
+		if not s.robe:
+			tb.sph(Vector3(0.3, 0.16, 0.32) * Vector3(bulk, 1, 1), Vector3(sx * 0.36 * bulk, 0.52, 0), AD, Vector3(0, 0, sx * -0.45))
+		tb.box(Vector3(0.24 * bulk, 0.04, 0.3), Vector3(sx * 0.33 * bulk, 0.57, 0), T, Vector3(0, 0, sx * -0.3))
 	# neck & head
 	tb.cyl(Vector3(0.14, 0.12, 0.14), Vector3(0, 0.64, 0), s.skin)
 	var hy := 0.82
 	hb.sph(Vector3(0.3, 0.32, 0.3), Vector3(0, hy, 0), s.skin)
 	match s.helm:
 		"knight":
-			hb.sph(Vector3(0.36, 0.36, 0.36), Vector3(0, hy + 0.03, 0.01), A)
-			hb.box(Vector3(0.3, 0.05, 0.05), Vector3(0, hy, -0.17), INK)            # visor slit
-			hb.box(Vector3(0.05, 0.22, 0.34), Vector3(0, hy + 0.2, 0.02), T)        # crest ridge
-			hb.box(Vector3(0.06, 0.16, 0.3), Vector3(0, hy + 0.3, 0.06), C)        # plume
+			hb.sph(Vector3(0.36, 0.38, 0.38), Vector3(0, hy + 0.03, 0.01), A)
+			hb.prism(Vector3(0.3, 0.2, 0.08), Vector3(0, hy - 0.1, -0.16), AD, Vector3(PI, 0, 0))   # pointed faceguard
+			hb.box(Vector3(0.3, 0.06, 0.06), Vector3(0, hy + 0.0, -0.17), INK)                   # visor slit
+			hb.box(Vector3(0.07, 0.03, 0.03), Vector3(-0.07, hy + 0.0, -0.195), glow)             # eye glints
+			hb.box(Vector3(0.07, 0.03, 0.03), Vector3(0.07, hy + 0.0, -0.195), glow)
+			hb.box(Vector3(0.38, 0.04, 0.4), Vector3(0, hy + 0.07, 0.0), T)                       # brow band
+			hb.box(Vector3(0.05, 0.24, 0.38), Vector3(0, hy + 0.2, 0.02), T)                      # crest ridge
+			for sx in [-1.0, 1.0]:                                                                # swept wings
+				hb.box(Vector3(0.03, 0.2, 0.1), Vector3(sx * 0.2, hy + 0.14, 0.08), T, Vector3(0.6, 0, sx * -0.35))
+			hb.box(Vector3(0.06, 0.12, 0.42), Vector3(0, hy + 0.32, 0.1), C, Vector3(0.25, 0, 0))   # plume
+			hb.box(Vector3(0.05, 0.1, 0.3), Vector3(0, hy + 0.25, 0.32), C.darkened(0.15), Vector3(0.7, 0, 0))
 		"crest":
 			hb.sph(Vector3(0.34, 0.34, 0.34), Vector3(0, hy + 0.04, 0.01), A)
 			hb.box(Vector3(0.28, 0.05, 0.05), Vector3(0, hy, -0.16), glow)
@@ -258,16 +375,28 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 
 	# ---- cape ----
 	if s.cape:
-		var cb := MeshBuilder.new()
-		cb.box(Vector3(0.56 * bulk, 0.04, 0.12), Vector3(0, 0, 0), T)
-		cb.box(Vector3(0.54 * bulk, 0.95, 0.03), Vector3(0, -0.48, 0.02), C)
-		cb.box(Vector3(0.6 * bulk, 0.08, 0.035), Vector3(0, -0.93, 0.02), C.darkened(0.2))
+		var clen := 1.0 if not rig.heavy else 1.1
 		rig.cape = Node3D.new()
-		rig.cape.position = Vector3(0, 0.6 - UnitRig.SPINE_Y, 0.19)
+		rig.cape.position = Vector3(0, 0.62 - UnitRig.SPINE_Y, 0.2)
 		rig.spine.add_child(rig.cape)
-		var cm := mi(_bake(key + "_cape", cb, cr))
+		var cm := mi(cape_mesh(key, 0.62 * bulk, clen, C, T))
+		var cmat := cape_mat.duplicate() as ShaderMaterial
+		cmat.next_pass = cape_outline_mat.duplicate()
+		var ph := randf() * TAU
+		cmat.set_shader_parameter("phase", ph)
+		(cmat.next_pass as ShaderMaterial).set_shader_parameter("phase", ph)
+		cm.material_override = cmat
 		rig.cape.add_child(cm)
-		rig.meshes.append(cm)
+		rig.cape_mat = cmat
+		# collar clasp sits on the shoulders (rigid)
+		var clb := MeshBuilder.new()
+		clb.box(Vector3(0.6 * bulk, 0.07, 0.1), Vector3(0, 0.0, -0.02), T)
+		clb.sph(Vector3(0.1, 0.1, 0.06), Vector3(-0.26 * bulk, -0.01, -0.06), glow)
+		clb.sph(Vector3(0.1, 0.1, 0.06), Vector3(0.26 * bulk, -0.01, -0.06), glow)
+		var clm := mi(_bake(key + "_collar", clb, cr))
+		clm.position = rig.cape.position
+		rig.spine.add_child(clm)
+		rig.meshes.append(clm)
 
 	# ---- arms ----
 	for side in [-1, 1]:
@@ -413,6 +542,7 @@ static func _build_biped(model: String, team_col: Color) -> UnitRig:
 	rig.weapon = s.weapon
 	rig.offhand = s.offhand
 	rig.model = model
+	MeshBuilder.scope_mats = {}
 	return rig
 
 
@@ -588,7 +718,7 @@ static func build_building(model: String, team_col: Color) -> Node3D:
 			for sx in [-1.0, 1.0]:
 				b.box(Vector3(0.3, 2.4, 0.3), Vector3(sx * 2.05, 1.5, 1.85), WOOD_DK)
 				b.box(Vector3(0.3, 2.4, 0.3), Vector3(sx * 2.05, 1.5, -1.85), WOOD_DK)
-			b.prism(Vector3(5.0, 1.8, 4.6), Vector3(0, 3.5, 0), Color(0.62, 0.22, 0.28))
+			b.prism(Vector3(5.0, 1.8, 4.6), Vector3(0, 3.5, 0), ROOF_RED)
 			b.box(Vector3(5.1, 0.18, 0.3), Vector3(0, 4.35, 0), GOLD)
 			b.box(Vector3(1.0, 1.4, 0.2), Vector3(0, 1.1, 1.95), WOOD_DK)
 			b.box(Vector3(0.7, 0.7, 0.2), Vector3(1.3, 1.7, 1.95), Color(1.0, 0.85, 0.5, 0.4))
@@ -762,35 +892,60 @@ static func tree_mesh(kind: String, variant: int) -> ArrayMesh:
 	var cr := "cyan"
 	match kind:
 		"cherry":
-			var pinks := [Color(1.0, 0.72, 0.84), Color(0.98, 0.6, 0.78), Color(1.0, 0.82, 0.9)]
-			b.cyl(Vector3(0.55, 3.2, 0.55), Vector3(0, 1.6, 0), Color(0.36, 0.24, 0.22), 0.6, Vector3(0, 0, 0.08))
-			b.cyl(Vector3(0.25, 1.8, 0.25), Vector3(0.5, 3.0, 0.1), Color(0.36, 0.24, 0.22), 0.5, Vector3(0, 0, -0.7))
-			b.cyl(Vector3(0.25, 1.6, 0.25), Vector3(-0.4, 3.1, -0.2), Color(0.36, 0.24, 0.22), 0.5, Vector3(0.3, 0, 0.6))
-			for i in 6:
-				var a := rnd.randf() * TAU
-				var r := rnd.randf_range(0.4, 1.4)
-				var s := rnd.randf_range(1.5, 2.3)
-				b.sph(Vector3(s, s * 0.75, s), Vector3(cos(a) * r, 3.8 + rnd.randf_range(-0.3, 0.9), sin(a) * r), pinks[(i + variant) % 3], Vector3.ZERO, 8, 5)
-		"maple":
-			var reds := [Color(0.95, 0.45, 0.25), Color(0.98, 0.62, 0.25), Color(0.85, 0.3, 0.25)]
-			b.cyl(Vector3(0.5, 3.0, 0.5), Vector3(0, 1.5, 0), Color(0.35, 0.25, 0.2), 0.6)
+			var pinks := [Color(1.0, 0.66, 0.8), Color(0.96, 0.52, 0.72), Color(1.0, 0.78, 0.88), Color(0.9, 0.45, 0.66)]
+			var bark := Color(0.32, 0.2, 0.2)
+			b.mat = MeshBuilder.M_WOOD
+			b.cyl(Vector3(0.6, 2.6, 0.6), Vector3(0, 1.3, 0), bark, 0.7, Vector3(0, 0, 0.06))
+			b.cyl(Vector3(0.9, 0.5, 0.9), Vector3(0, 0.2, 0), bark, 0.7)
+			var tips := []
 			for i in 5:
+				var a := i * TAU / 5.0 + rnd.randf() * 0.6 + variant
+				var l := rnd.randf_range(1.4, 2.1)
+				var tilt := rnd.randf_range(0.55, 0.95)
+				var dir := Vector3(cos(a) * sin(tilt), cos(tilt), sin(a) * sin(tilt))
+				var start := Vector3(0, 2.4 + rnd.randf() * 0.4, 0)
+				var mid := start + dir * l * 0.5
+				b._append("cyl:0.3:8", Transform3D(Basis(Vector3.UP.cross(dir).normalized(), Vector3.UP.angle_to(dir)) * Basis.from_scale(Vector3(0.24, l, 0.24)), mid), bark, 0)
+				tips.append(start + dir * l)
+			b.mat = MeshBuilder.M_LEAF
+			# canopy: big shaded masses + many small blossom clusters
+			b.sph(Vector3(3.6, 2.2, 3.6), Vector3(0, 3.9, 0), pinks[3], Vector3.ZERO, 12, 7)
+			for t in tips:
+				var sz := rnd.randf_range(1.6, 2.2)
+				b.sph(Vector3(sz, sz * 0.72, sz), t + Vector3(0, 0.15, 0), pinks[(variant + tips.find(t)) % 3], Vector3(0, rnd.randf() * 3, 0), 12, 7)
+			for i in 16:
 				var a := rnd.randf() * TAU
-				var r := rnd.randf_range(0.3, 1.1)
-				var s := rnd.randf_range(1.4, 2.0)
-				b.sph(Vector3(s, s * 0.8, s), Vector3(cos(a) * r, 3.6 + rnd.randf_range(-0.2, 0.8), sin(a) * r), reds[(i + variant) % 3], Vector3.ZERO, 8, 5)
+				var r := rnd.randf_range(0.6, 2.1)
+				var sz := rnd.randf_range(0.7, 1.25)
+				b.sph(Vector3(sz, sz * 0.75, sz), Vector3(cos(a) * r, 3.9 + rnd.randf_range(0.0, 1.5) - r * 0.25, sin(a) * r), pinks[i % 3].lightened(rnd.randf() * 0.1), Vector3.ZERO, 10, 6)
+			b.mat = -1
+		"maple":
+			var reds := [Color(0.92, 0.38, 0.18), Color(0.98, 0.58, 0.2), Color(0.8, 0.24, 0.18)]
+			b.mat = MeshBuilder.M_WOOD
+			b.cyl(Vector3(0.5, 3.0, 0.5), Vector3(0, 1.5, 0), Color(0.33, 0.23, 0.18), 0.6)
+			b.mat = MeshBuilder.M_LEAF
+			for i in 12:
+				var a := rnd.randf() * TAU
+				var r := rnd.randf_range(0.2, 1.5)
+				var sz := rnd.randf_range(1.0, 1.8)
+				b.sph(Vector3(sz, sz * 0.8, sz), Vector3(cos(a) * r, 3.5 + rnd.randf_range(-0.2, 1.3) - r * 0.2, sin(a) * r), reds[(i + variant) % 3], Vector3.ZERO, 10, 6)
+			b.mat = -1
 		"pine", "snowpine", "emberpine":
-			var g := Color(0.18, 0.42, 0.28) if kind == "pine" else (Color(0.2, 0.36, 0.38) if kind == "snowpine" else Color(0.16, 0.12, 0.12))
+			var g := Color(0.13, 0.36, 0.24) if kind == "pine" else (Color(0.2, 0.36, 0.38) if kind == "snowpine" else Color(0.16, 0.12, 0.12))
+			b.mat = MeshBuilder.M_WOOD
 			b.cyl(Vector3(0.45, 1.6, 0.45), Vector3(0, 0.8, 0), Color(0.35, 0.24, 0.18), 0.7)
+			b.mat = MeshBuilder.M_LEAF if kind != "emberpine" else -1
 			var h := 1.2
-			for i in 4:
-				var w := 3.2 - i * 0.65 + variant * 0.15
-				b.cyl(Vector3(w, 1.8, w), Vector3(0, h + 0.9, 0), g.lightened(i * 0.04), 0.0, Vector3(0, i * 0.5, 0), 7)
+			for i in 5:
+				var w := 3.3 - i * 0.6 + variant * 0.15
+				b.cyl(Vector3(w, 1.6, w), Vector3(0, h + 0.8, 0), g.lightened(i * 0.05), 0.0, Vector3(0, i * 0.5, 0), 9)
+				b.cyl(Vector3(w * 1.04, 0.25, w * 1.04), Vector3(0, h + 0.12, 0), g.darkened(0.25), 0.82, Vector3(0, i * 0.5, 0), 9)
 				if kind == "snowpine":
 					b.cyl(Vector3(w * 0.6, 0.7, w * 0.6), Vector3(0, h + 1.45, 0), Color(0.95, 0.97, 1.0), 0.0, Vector3(0, i * 0.5, 0), 7)
 				elif kind == "emberpine":
 					b.cyl(Vector3(w * 1.02, 0.12, w * 1.02), Vector3(0, h + 0.05, 0), Color(1.0, 0.45, 0.1, 0.3), 1.0, Vector3.ZERO, 7)
-				h += 1.05
+				h += 0.9
+			b.mat = -1
 		"deadtree":
 			var bk := Color(0.15, 0.12, 0.12)
 			b.cyl(Vector3(0.5, 3.4, 0.5), Vector3(0, 1.7, 0), bk, 0.4, Vector3(0, 0, 0.1))
@@ -821,20 +976,24 @@ static func prop_mesh(kind: String, variant := 0) -> ArrayMesh:
 	var line := true
 	match kind:
 		"rock":
+			b.mat = MeshBuilder.M_ROCK
 			for i in 3:
 				var s := rnd.randf_range(0.8, 1.8)
 				b.sph(Vector3(s * 1.2, s * 0.8, s), Vector3(rnd.randf_range(-0.6, 0.6), s * 0.25, rnd.randf_range(-0.6, 0.6)), STONE.darkened(rnd.randf_range(0.0, 0.25)), Vector3(0, rnd.randf() * 3, 0), 7, 4)
 		"gold":
+			b.mat = MeshBuilder.M_ROCK
 			for i in 4:
 				var s := rnd.randf_range(1.2, 2.0)
 				b.sph(Vector3(s * 1.2, s * 0.9, s), Vector3(rnd.randf_range(-0.9, 0.9), s * 0.3, rnd.randf_range(-0.9, 0.9)), STONE_DK.darkened(0.1), Vector3(0, rnd.randf() * 3, 0), 7, 4)
 			cr = "gold"
+			b.mat = -1
 			for i in 7:
 				var a := rnd.randf() * TAU
 				b.crystal(rnd.randf_range(0.5, 1.1), rnd.randf_range(0.15, 0.25), Vector3(cos(a) * 0.9, 0.5 + rnd.randf() * 0.6, sin(a) * 0.9), Vector3(rnd.randf_range(-0.6, 0.6), 0, rnd.randf_range(-0.6, 0.6)))
 			b.box(Vector3(1.4, 1.2, 0.3), Vector3(0, 0.6, 1.4), WOOD_DK)
 			b.box(Vector3(1.0, 0.9, 0.32), Vector3(0, 0.5, 1.42), Color(0.05, 0.04, 0.05))
 		"stone":
+			b.mat = MeshBuilder.M_BRICK
 			for i in 5:
 				var s := Vector3(rnd.randf_range(0.8, 1.4), rnd.randf_range(0.6, 1.4), rnd.randf_range(0.8, 1.4))
 				b.box(s, Vector3(rnd.randf_range(-1.0, 1.0), s.y * 0.5, rnd.randf_range(-1.0, 1.0)), Color(0.72, 0.72, 0.74).darkened(rnd.randf_range(0, 0.2)), Vector3(0, rnd.randf() * 3, rnd.randf_range(-0.15, 0.15)))
@@ -847,18 +1006,52 @@ static func prop_mesh(kind: String, variant := 0) -> ArrayMesh:
 				b.crystal(rnd.randf_range(1.0, 1.8), rnd.randf_range(0.2, 0.3), Vector3(cos(a) * 0.6, 0.1, sin(a) * 0.6), Vector3(sin(a) * 0.5, 0, -cos(a) * 0.5))
 		"grass":
 			line = false
-			var g := Color(0.3, 0.6, 0.25)
-			for i in 6:
+			b.mat = MeshBuilder.M_GRASS
+			var greens := [Color(0.3, 0.56, 0.2), Color(0.36, 0.62, 0.22), Color(0.24, 0.48, 0.2), Color(0.42, 0.66, 0.24)]
+			for i in 11:
 				var a := rnd.randf() * TAU
-				b.prism(Vector3(0.12, rnd.randf_range(0.4, 0.8), 0.05), Vector3(cos(a) * 0.25, 0.25, sin(a) * 0.25), g.lightened(rnd.randf() * 0.2), Vector3(rnd.randf_range(-0.3, 0.3), a, rnd.randf_range(-0.3, 0.3)))
+				var r := rnd.randf_range(0.0, 0.3)
+				var h := rnd.randf_range(0.35, 0.8)
+				var lean := rnd.randf_range(0.15, 0.55)
+				b.prism(Vector3(0.09, h, 0.03), Vector3(cos(a) * r, h * 0.5 * cos(lean), sin(a) * r), greens[(i + variant) % 4], Vector3(sin(a) * lean, a, cos(a) * lean))
+			b.mat = -1
 		"flowers":
 			line = false
-			var cols := [Color(1, 0.85, 0.95), Color(1, 0.95, 0.6), Color(0.7, 0.8, 1.0)]
+			var cols := [Color(1, 0.88, 0.95), Color(1, 0.9, 0.4), Color(0.62, 0.74, 1.0), Color(1.0, 0.62, 0.78)]
+			b.mat = MeshBuilder.M_GRASS
+			for i in 6:
+				var a := rnd.randf() * TAU
+				b.prism(Vector3(0.08, 0.4, 0.03), Vector3(cos(a) * 0.2, 0.2, sin(a) * 0.2), Color(0.3, 0.56, 0.2), Vector3(sin(a) * 0.3, a, cos(a) * 0.3))
+			b.mat = -1
 			for i in 5:
 				var a := rnd.randf() * TAU
-				var p := Vector3(cos(a) * 0.4, 0.25, sin(a) * 0.4)
-				b.cyl(Vector3(0.03, 0.4, 0.03), p - Vector3(0, 0.05, 0), Color(0.3, 0.55, 0.25))
-				b.sph(Vector3(0.14, 0.08, 0.14), p + Vector3(0, 0.18, 0), cols[(i + variant) % 3])
+				var p := Vector3(cos(a) * 0.35, 0.3, sin(a) * 0.35)
+				b.cyl(Vector3(0.03, 0.45, 0.03), p - Vector3(0, 0.08, 0), Color(0.28, 0.52, 0.22))
+				var fc: Color = cols[(i + variant) % 4]
+				for k in 5:
+					var pa := k * TAU / 5.0
+					b.sph(Vector3(0.1, 0.035, 0.07), p + Vector3(cos(pa) * 0.06, 0.16, sin(pa) * 0.06), fc, Vector3(0, -pa, 0), 6, 3)
+				b.sph(Vector3(0.06, 0.05, 0.06), p + Vector3(0, 0.18, 0), Color(1.0, 0.8, 0.25), Vector3.ZERO, 6, 3)
+		"bush":
+			b.mat = MeshBuilder.M_LEAF
+			var bg := [Color(0.2, 0.44, 0.2), Color(0.26, 0.52, 0.22), Color(0.17, 0.38, 0.2)]
+			for i in 6:
+				var a := rnd.randf() * TAU
+				var r := rnd.randf_range(0.1, 0.55)
+				var sz := rnd.randf_range(0.6, 1.0)
+				b.sph(Vector3(sz, sz * 0.8, sz), Vector3(cos(a) * r, sz * 0.35 + rnd.randf() * 0.2, sin(a) * r), bg[(i + variant) % 3], Vector3.ZERO, 10, 6)
+			b.mat = -1
+			if variant % 2 == 0:
+				for i in 5:
+					var a := rnd.randf() * TAU
+					b.sph(Vector3(0.14, 0.1, 0.14), Vector3(cos(a) * 0.55, 0.65 + rnd.randf() * 0.2, sin(a) * 0.55), [Color(1, 0.85, 0.95), Color(1, 0.95, 0.55)][variant % 2], Vector3.ZERO, 6, 3)
+		"fern":
+			line = false
+			b.mat = MeshBuilder.M_GRASS
+			for i in 7:
+				var a := i * TAU / 7.0 + rnd.randf() * 0.4
+				b.box(Vector3(0.22, 0.03, 0.9), Vector3(cos(a) * 0.35, 0.28, sin(a) * 0.35), Color(0.22, 0.5, 0.24).lightened(rnd.randf() * 0.15), Vector3(-0.5, -a + PI / 2, 0))
+			b.mat = -1
 		"lantern":
 			b.cyl(Vector3(0.7, 0.2, 0.7), Vector3(0, 0.1, 0), STONE, 1.0, Vector3.ZERO, 6)
 			b.cyl(Vector3(0.3, 1.0, 0.3), Vector3(0, 0.7, 0), STONE, 1.0, Vector3.ZERO, 6)
@@ -907,6 +1100,6 @@ static func prop_mesh(kind: String, variant := 0) -> ArrayMesh:
 			for sz in [-1.0, 1.0]:
 				b.cyl(Vector3(0.3, 1.0, 0.3), Vector3(0, 1.0, sz * 1.6), STONE, 1.0, Vector3.ZERO, 6)
 				b.box(Vector3(0.4, 0.4, 0.4), Vector3(0, 1.7, sz * 1.6), Color(1.0, 0.8, 0.5, 0.4))
-	var m := b.build(toon_mat if line else toon_mat_noline, crystal_mats[cr])
+	var m := b.build(toon_mat if line else (toon_mat_grass if kind in ["grass", "flowers", "fern"] else toon_mat_noline), crystal_mats[cr])
 	_mesh_cache[key] = m
 	return m

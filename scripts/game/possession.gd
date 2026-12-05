@@ -380,7 +380,7 @@ func on_swing_impact(u: Unit) -> void:
 	var c := Color(0.6, 1.0, 1.0) if game.faction_of(u.team) == "sun" else Color(1.0, 0.4, 0.3)
 	Vfx.slash(u.position + Vector3(0, 1.15 * u.rig.scale.y, 0) + Vector3(face.x, 0, face.y) * 0.5, u.rotation.y, c, (1.9 if not heavy else 2.6) * u.rig.scale.x, (0.5 if u.combo == 1 else -0.5) if not heavy else 0.0)
 	for e in game.query_entities(u.p2(), reach + 3.0):
-		if not e.alive or e.team == u.team:
+		if not e.alive or game.allied(e.team, u.team):
 			continue
 		var rel: Vector2 = e.p2() - u.p2()
 		var d: float = rel.length() - e.radius

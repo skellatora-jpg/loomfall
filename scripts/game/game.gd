@@ -17,6 +17,7 @@ var camera: Camera3D
 var rts: RTSController
 var possession: Possession
 var hud: Hud
+var player_teams: Array = [1, 2]
 var ais: Array = []
 var fx_root: Node3D
 var units: Array = []
@@ -59,7 +60,7 @@ func start(cfg: Dictionary) -> void:
 	ModelFactory.init()
 	biome = Defs.BIOMES[cfg.get("biome", "sanctuary")]
 	map = MapGen.new()
-	map.generate(cfg.get("seed", 1234), biome, cfg.get("density", "normal"))
+	map.generate(cfg.get("seed", 1234), biome, cfg.get("density", "normal"), 4 if cfg.get("mode", "1v1") != "1v1" else 2)
 	nav = NavGrid.new()
 	nav.setup(map)
 	fog = FogOfWar.new()
@@ -88,7 +89,7 @@ func start(cfg: Dictionary) -> void:
 	if showcase:
 		fog.reveal_all()
 		fog.update([])
-		for t in [Defs.TEAM_PLAYER, Defs.TEAM_AI]:
+		for t in player_teams:
 			var ai := AIPlayer.new()
 			ai.setup(self, t, teams[t].faction, "warlord")
 			ais.append(ai)
@@ -96,9 +97,12 @@ func start(cfg: Dictionary) -> void:
 			add_res(t, "t", 800)
 			add_res(t, "s", 600)
 	else:
-		var ai := AIPlayer.new()
-		ai.setup(self, Defs.TEAM_AI, teams[Defs.TEAM_AI].faction, cfg.get("difficulty", "knight"))
-		ais.append(ai)
+		for t in player_teams:
+			if t == Defs.TEAM_PLAYER or cfg.get("no_ai", []).has(t):
+				continue
+			var ai := AIPlayer.new()
+			ai.setup(self, t, teams[t].faction, cfg.get("difficulty", "knight"))
+			ais.append(ai)
 		hud = Hud.new()
 		hud.name = "HUD"
 		add_child(hud)
@@ -112,15 +116,62 @@ func start(cfg: Dictionary) -> void:
 func _setup_teams() -> void:
 	var pf: String = config.get("player_faction", "sun")
 	var af: String = config.get("ai_faction", "abyss")
+	var mode: String = config.get("mode", "1v1")
 	var start_res: Dictionary = {"g": 500.0, "t": 300.0, "s": 200.0, "a": 50.0}
 	if config.get("start_res", "standard") == "high":
 		start_res = {"g": 2000.0, "t": 1200.0, "s": 800.0, "a": 300.0}
-	for t in [Defs.TEAM_PLAYER, Defs.TEAM_AI]:
-		teams[t] = {"faction": pf if t == Defs.TEAM_PLAYER else af, "res": start_res.duplicate(),
+	# slots: team id -> faction / alliance / spawn index
+	var slots := [[Defs.TEAM_PLAYER, pf, 1, 0], [Defs.TEAM_AI, af, 2, 1]]
+	var extra: Array = config.get("extra_factions", [])
+	var f3: String = extra[0] if extra.size() > 0 else _random_faction()
+	var f4: String = extra[1] if extra.size() > 1 else _random_faction()
+	if mode == "2v2":
+		slots.append([Defs.TEAM_P3, f3, 1, 2])
+		slots.append([Defs.TEAM_P4, f4, 2, 3])
+	elif mode == "ffa":
+		slots.append([Defs.TEAM_P3, f3, 3, 2])
+		slots.append([Defs.TEAM_P4, f4, 4, 3])
+	if config.has("slots"):      # campaign missions supply their own
+		slots = config.slots
+	player_teams = []
+	for sl in slots:
+		var t: int = sl[0]
+		player_teams.append(t)
+		teams[t] = {"faction": sl[1], "ally": sl[2], "spawn": sl[3], "res": start_res.duplicate(),
 			"research": {}, "reserved": 0, "blessing": "", "blessing_t": 0.0, "heart": false,
-			"hero": null, "hero_revive": -1.0, "stats": {"trained": 0, "lost": 0, "kills": 0, "gathered": 0}}
-	teams[Defs.TEAM_CREEP] = {"faction": "neutral", "res": {}, "research": {}}
-	teams[Defs.TEAM_WILD] = {"faction": "neutral", "res": {}, "research": {}}
+			"hero": null, "hero_revive": -1.0, "eliminated": false,
+			"stats": {"trained": 0, "lost": 0, "kills": 0, "gathered": 0}}
+	teams[Defs.TEAM_CREEP] = {"faction": "neutral", "res": {}, "research": {}, "ally": 100}
+	teams[Defs.TEAM_WILD] = {"faction": "neutral", "res": {}, "research": {}, "ally": 101}
+
+
+func _random_faction() -> String:
+	var opts := []
+	for k in Defs.FACTIONS:
+		if Defs.FACTIONS[k].get("playable", false):
+			opts.append(k)
+	return opts[randi() % opts.size()]
+
+
+## Same side (same team or same alliance).
+func allied(a: int, b: int) -> bool:
+	if a == b:
+		return true
+	if not teams.has(a) or not teams.has(b):
+		return false
+	return teams[a].get("ally", a) == teams[b].get("ally", b)
+
+
+func hostile(a: int, b: int) -> bool:
+	return not allied(a, b)
+
+
+func is_player_side(t: int) -> bool:
+	return allied(t, Defs.TEAM_PLAYER)
+
+
+func is_ai_team(t: int) -> bool:
+	return t in player_teams and t != Defs.TEAM_PLAYER
 
 
 # ====================================================================== world
@@ -139,20 +190,21 @@ func _build_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = biome.ambient
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 6.0
+	env.tonemap_exposure = 0.95
+	env.tonemap_white = 3.2
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.glow_bloom = 0.08
-	env.glow_hdr_threshold = 1.1
+	env.glow_intensity = 0.42
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.25
 	env.fog_enabled = true
 	env.fog_light_color = biome.fog
-	env.fog_density = 0.0035
-	env.fog_sky_affect = 0.3
+	env.fog_density = 0.0012
+	env.fog_sky_affect = 0.25
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.15
-	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = 1.12
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
@@ -208,6 +260,7 @@ func _build_terrain() -> void:
 	terrain_mat.set_shader_parameter("snow", 1.0 if biome.particles == "snow" else 0.0)
 	terrain_mat.set_shader_parameter("lava", 1.0 if biome.particles == "embers" else 0.0)
 	terrain_mat.set_shader_parameter("use_fog", not showcase)
+	terrain_mat.set_shader_parameter("flowers", 0.0 if biome.particles == "embers" else (0.4 if biome.particles == "snow" else 1.0))
 	mesh.surface_set_material(0, terrain_mat)
 	var t := MeshInstance3D.new()
 	t.mesh = mesh
@@ -305,21 +358,41 @@ func _build_world() -> void:
 		m.position = Vector3(p.x, map.height_at(p.x, p.y), p.y)
 		m.rotation.y = d.rot
 		nav.block_circle(p, 1.2 if d.kind == "ruin_pillar" else 2.0)
-	# --- grass & flower tufts (no outline, no shadows)
-	var gx := []
-	var fx := []
-	for i in 2600:
-		var p := Vector2(rng.randf_range(6, 186), rng.randf_range(6, 186))
+	# --- grass, flowers, ferns & bushes (grass/flowers/ferns: no outline, no shadows)
+	var gx := [[], [], []]
+	var fx := [[], []]
+	var ferns := []
+	var bushes := [[], []]
+	var tries := 9000 if biome.particles != "embers" else 0
+	for i in tries:
+		var p := Vector2(rng.randf_range(4, 188), rng.randf_range(4, 188))
 		if nav.is_blocked(p) or map.slope_at(int(p.x), int(p.y)) > 0.35:
 			continue
-		var x := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.6)), Vector3(p.x, map.height_at(p.x, p.y), p.y))
-		if rng.randf() < 0.22:
-			fx.append(x)
+		var sp := map.splat.get_pixel(int(p.x / MapGen.SIZE * map.splat.get_width()), int(p.y / MapGen.SIZE * map.splat.get_height()))
+		if sp.r > 0.45:
+			continue
+		# denser along road verges and dirt edges, sparser in open fields
+		var verge := clampf(sp.r * 2.6 + sp.g * 1.2, 0.0, 1.0)
+		if rng.randf() > 0.35 + verge * 0.65:
+			continue
+		var y := map.height_at(p.x, p.y)
+		var x := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.5)), Vector3(p.x, y, p.y))
+		var r := rng.randf()
+		if r < 0.16:
+			fx[i % 2].append(x)
+		elif r < 0.22:
+			ferns.append(x)
+		elif r < 0.27 and not nav.is_blocked(p + Vector2(1, 1)):
+			bushes[i % 2].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.4)), Vector3(p.x, y - 0.05, p.y)))
 		else:
-			gx.append(x)
-	if biome.particles != "embers":
-		_mm(ModelFactory.prop_mesh("grass", 0), gx, false)
-		_mm(ModelFactory.prop_mesh("flowers", 0), fx, false)
+			gx[i % 3].append(x)
+	if tries > 0:
+		for k in 3:
+			_mm(ModelFactory.prop_mesh("grass", k), gx[k], false)
+		for k in 2:
+			_mm(ModelFactory.prop_mesh("flowers", k), fx[k], false)
+			_mm(ModelFactory.prop_mesh("bush", k), bushes[k], true)
+		_mm(ModelFactory.prop_mesh("fern", 0), ferns, false)
 	# --- ambient particles
 	particles = CPUParticles3D.new()
 	var q := QuadMesh.new()
@@ -439,9 +512,11 @@ func _build_encounters() -> void:
 
 
 func _spawn_bases() -> void:
-	for t in [Defs.TEAM_PLAYER, Defs.TEAM_AI]:
+	for t in player_teams:
+		if config.get("no_base", []).has(t):
+			continue
 		var f: Dictionary = Defs.FACTIONS[teams[t].faction]
-		var sp: Vector2 = map.spawns[0] if t == Defs.TEAM_PLAYER else map.spawns[1]
+		var sp: Vector2 = map.spawns[teams[t].spawn]
 		place_building(f.hq, t, sp, true)
 		var toward_center := (Vector2(96, 96) - sp).normalized()
 		for i in 5:
@@ -490,7 +565,7 @@ func ring_material(t: int) -> Material:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/ring.gdshader")
 	m.set_shader_parameter("tex", load("res://assets/ui/ring.png"))
-	var c := Color(0.4, 1.0, 0.5) if t == Defs.TEAM_PLAYER else (Color(1.0, 0.3, 0.3) if t != Defs.TEAM_WILD else Color(1.0, 0.95, 0.5))
+	var c := Color(0.4, 1.0, 0.5) if t == Defs.TEAM_PLAYER else (Color(0.4, 0.8, 1.0) if is_player_side(t) else (Color(1.0, 0.3, 0.3) if t != Defs.TEAM_WILD else Color(1.0, 0.95, 0.5)))
 	m.set_shader_parameter("color", c)
 	_ring_mats[t] = m
 	return m
@@ -582,7 +657,7 @@ func find_enemy(e: Entity, r: float) -> Entity:
 	var bd := INF
 	var p := e.p2()
 	for u in query_units(p, r):
-		if u.team == e.team or u.team == Defs.TEAM_WILD or not u.alive:
+		if u.team == Defs.TEAM_WILD or not u.alive or allied(u.team, e.team):
 			continue
 		if e.team == Defs.TEAM_CREEP and u.team == Defs.TEAM_CREEP:
 			continue
@@ -597,7 +672,7 @@ func find_enemy(e: Entity, r: float) -> Entity:
 			best = u
 	if best == null:
 		for b in buildings:
-			if not b.alive or b.team == e.team or b.def.get("object", false):
+			if not b.alive or allied(b.team, e.team) or b.def.get("object", false):
 				continue
 			if b.team == Defs.TEAM_CREEP and e.team == Defs.TEAM_CREEP:
 				continue
@@ -614,7 +689,7 @@ func nearest_enemy_in_cone(u: Unit, aim: Vector2, r: float, min_dot: float) -> E
 	var best: Entity = null
 	var bd := INF
 	for e in query_entities(u.p2(), r):
-		if e.team == u.team or e.team == Defs.TEAM_WILD or not e.alive or e.def.get("object", false):
+		if allied(e.team, u.team) or e.team == Defs.TEAM_WILD or not e.alive or e.def.get("object", false):
 			continue
 		var rel: Vector2 = e.p2() - u.p2()
 		if rel.normalized().dot(aim) < min_dot:
@@ -628,7 +703,7 @@ func nearest_enemy_in_cone(u: Unit, aim: Vector2, r: float, min_dot: float) -> E
 func count_enemies_near(u: Entity, r: float) -> int:
 	var c := 0
 	for e in query_units(u.p2(), r):
-		if e.team != u.team and e.team != Defs.TEAM_WILD:
+		if hostile(e.team, u.team) and e.team != Defs.TEAM_WILD:
 			c += 1
 	return c
 
@@ -714,8 +789,8 @@ func refund(t: int, cost: Dictionary) -> void:
 
 
 func income_mult(t: int) -> float:
-	if t == Defs.TEAM_AI and not showcase:
-		return Defs.DIFFICULTY[config.get("difficulty", "knight")].income
+	if is_ai_team(t) and not showcase:
+		return Defs.DIFFICULTY[config.get("difficulty", "knight")].income * (1.0 if hostile(t, Defs.TEAM_PLAYER) else 0.9)
 	return 1.0
 
 
@@ -847,7 +922,7 @@ func team_speed_mult(t: int) -> float:
 
 
 func build_speed_mult(t: int) -> float:
-	if t == Defs.TEAM_AI and not showcase and config.get("difficulty", "knight") == "warlord":
+	if is_ai_team(t) and not showcase and config.get("difficulty", "knight") == "warlord":
 		return 1.15
 	return 1.0
 
@@ -866,7 +941,7 @@ func presence_mult(u: Unit) -> float:
 
 
 func _update_teams(delta: float) -> void:
-	for t in [Defs.TEAM_PLAYER, Defs.TEAM_AI]:
+	for t in player_teams:
 		var td: Dictionary = teams[t]
 		if td.blessing_t > 0.0:
 			td.blessing_t -= delta
@@ -902,6 +977,19 @@ func _update_teams(delta: float) -> void:
 					Vfx.pillar(h.position, Color(1, 0.9, 0.5), 1.2)
 					if t == Defs.TEAM_PLAYER:
 						notify("%s has returned to the field!" % h.display_name(), Color(1.0, 0.85, 0.4))
+
+
+func nearest_enemy_hq(t: int, from: Vector2) -> Building:
+	var best: Building = null
+	var bd := INF
+	for o in player_teams:
+		if not hostile(o, t) or teams[o].eliminated:
+			continue
+		var h := hq_of(o)
+		if h and h.p2().distance_to(from) < bd:
+			bd = h.p2().distance_to(from)
+			best = h
+	return best
 
 
 func hq_of(t: int) -> Building:
@@ -985,7 +1073,7 @@ func enemy_near_base(t: int, r: float) -> Unit:
 		if b.team != t or not b.alive:
 			continue
 		for u in query_units(b.p2(), r * 0.6):
-			if u.team != t and u.team != Defs.TEAM_WILD and u.team != Defs.TEAM_CREEP:
+			if hostile(u.team, t) and u.team != Defs.TEAM_WILD and u.team != Defs.TEAM_CREEP:
 				return u
 	return null
 
@@ -994,7 +1082,7 @@ func nearest_enemy_building(t: int, p: Vector2) -> Building:
 	var best: Building = null
 	var bd := INF
 	for b in buildings:
-		if b.alive and b.team != t and b.team != Defs.TEAM_CREEP:
+		if b.alive and hostile(b.team, t) and b.team != Defs.TEAM_CREEP and b.team in player_teams:
 			var d := p.distance_to(b.p2())
 			if d < bd:
 				bd = d
@@ -1073,7 +1161,7 @@ func on_building_complete(b: Building) -> void:
 
 func on_building_destroyed(b: Building, killer: Entity) -> void:
 	buildings.erase(b)
-	if b.def_id == "cage" and killer and (killer.team == Defs.TEAM_PLAYER or killer.team == Defs.TEAM_AI):
+	if b.def_id == "cage" and killer and killer.team in player_teams:
 		Audio.play("cage", b.position)
 		for i in 5:
 			var p := nav.nearest_free(b.p2() + Vector2(cos(i * 1.3), sin(i * 1.3)) * 3.0, 6)
@@ -1098,7 +1186,7 @@ func alert_under_attack(b: Building) -> void:
 
 
 func on_ai_attack(t: int) -> void:
-	if t == Defs.TEAM_AI and not showcase:
+	if is_ai_team(t) and hostile(t, Defs.TEAM_PLAYER) and not showcase:
 		notify("War-horns sound across the vale... the enemy marches.", Color(1.0, 0.6, 0.5))
 
 
@@ -1109,7 +1197,7 @@ func _update_encounters(delta: float) -> void:
 		if shrine.cd <= 0.0:
 			var present := {}
 			for u in query_units(shrine.pos, 4.0):
-				if u.team == Defs.TEAM_PLAYER or u.team == Defs.TEAM_AI:
+				if u.team in player_teams:
 					present[u.team] = true
 			if present.size() == 1:
 				var t: int = present.keys()[0]
@@ -1140,7 +1228,7 @@ func _update_encounters(delta: float) -> void:
 			continue
 		c.node.rotation.y += delta
 		for u in query_units(c.pos, 1.6):
-			if u.alive and absf(u.position.y - c.y) < 0.8 and (u.team == Defs.TEAM_PLAYER or u.team == Defs.TEAM_AI):
+			if u.alive and absf(u.position.y - c.y) < 0.8 and u.team in player_teams:
 				c.taken = true
 				Vfx.pillar(c.node.position, Color(1.0, 0.85, 0.4), 1.0, 1.0, 8.0)
 				c.node.queue_free()
@@ -1161,46 +1249,59 @@ func _update_encounters(delta: float) -> void:
 func _update_fog() -> void:
 	var seers := []
 	for u in units:
-		if u.alive and u.team == Defs.TEAM_PLAYER:
+		if u.alive and is_player_side(u.team):
 			seers.append(u)
 	for b in buildings:
-		if b.alive and b.team == Defs.TEAM_PLAYER:
+		if b.alive and is_player_side(b.team):
 			seers.append(b)
 	fog.update(seers)
 	for u in units:
-		if u.team != Defs.TEAM_PLAYER:
+		if not is_player_side(u.team):
 			u.visible = fog.is_visible(u.p2()) or not u.alive and u.visible
 	for b in buildings:
-		if b.team != Defs.TEAM_PLAYER:
+		if not is_player_side(b.team):
 			if fog.is_visible(b.p2()):
 				b.seen_by_player = true
 			b.visible = b.seen_by_player or fog.is_visible(b.p2())
-		if b.team != Defs.TEAM_PLAYER and not b.seen_by_player:
-			b.visible = false
+			if not b.seen_by_player:
+				b.visible = false
 	if possession and possession.active:
 		pass
 
 
 func _check_victory() -> void:
+	if game_over or config.get("scripted_victory", false):
+		return
+	var has_b := {}
+	for b in buildings:
+		if b.alive and b.team in player_teams:
+			has_b[b.team] = true
+	for t in player_teams:
+		if not teams[t].eliminated and not has_b.has(t) and not config.get("no_base", []).has(t):
+			teams[t].eliminated = true
+			if t != Defs.TEAM_PLAYER:
+				notify("%s has been destroyed!" % Defs.FACTIONS[teams[t].faction].name, Color(1.0, 0.8, 0.4))
+				for u in units_of(t):
+					u.take_damage(99999.0, null)
+	if teams[Defs.TEAM_PLAYER].eliminated:
+		end_match(false)
+		return
+	for t in player_teams:
+		if hostile(t, Defs.TEAM_PLAYER) and not teams[t].eliminated:
+			return
+	end_match(true)
+
+
+func end_match(win: bool, reason := "") -> void:
 	if game_over:
 		return
-	var alive_p := false
-	var alive_ai := false
-	for b in buildings:
-		if not b.alive:
-			continue
-		if b.team == Defs.TEAM_PLAYER:
-			alive_p = true
-		elif b.team == Defs.TEAM_AI:
-			alive_ai = true
-	if not alive_ai or not alive_p:
-		game_over = true
-		var win := alive_p
-		Audio.play("levelup" if win else "horn")
-		if possession.active:
-			possession.release()
-		hud.show_end(win)
-		match_ended.emit(win)
+	game_over = true
+	Audio.play("levelup" if win else "horn")
+	if possession.active:
+		possession.release()
+	if hud:
+		hud.show_end(win, reason)
+	match_ended.emit(win)
 
 
 # ====================================================================== feedback

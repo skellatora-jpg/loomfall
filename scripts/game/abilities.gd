@@ -48,7 +48,7 @@ static func cast(u: Unit, id: String, aim: Vector2) -> bool:
 			_anim(u, "cast", 0.5)
 			var c := Color(1.0, 0.8, 0.3) if id == "war_cry" else Color(1.0, 0.3, 0.2)
 			for a in g.query_units(p, 10.0):
-				if a.team == u.team and a.alive:
+				if g.allied(a.team, u.team) and a.alive:
 					a.dmg_buff = 1.25 if id == "war_cry" else 1.3
 					a.dmg_buff_t = 8.0
 			if id == "hellfire_roar":
@@ -141,7 +141,7 @@ static func cast(u: Unit, id: String, aim: Vector2) -> bool:
 		"dawn_aegis":
 			_anim(u, "cast", 0.5)
 			for a in g.query_units(p, 10.0):
-				if a.team == u.team and a.alive:
+				if g.allied(a.team, u.team) and a.alive:
 					a.shield_hp = 150.0
 					a.shield_time = 10.0
 					Vfx.ring(a.position, 1.2, Color(1.0, 0.95, 0.6), 0.4)
@@ -180,7 +180,7 @@ static func cast(u: Unit, id: String, aim: Vector2) -> bool:
 					(e as Unit).knock += (e.p2() - p).normalized() * 8.0
 			if id == "sunfall":
 				for a in g.query_units(p, 9.0):
-					if a.team == u.team:
+					if g.allied(a.team, u.team):
 						a.heal(300)
 			g.shake(1.0, p3)
 			g.hitstop(0.08)
@@ -220,7 +220,7 @@ static func _anim(u: Unit, a: String, dur: float) -> void:
 static func _enemies(u: Unit, r: float) -> Array:
 	var out := []
 	for e in u.game.query_entities(u.p2(), r):
-		if e.alive and e.team != u.team and e.team != Defs.TEAM_WILD and not e.def.get("object", false):
+		if e.alive and u.game.hostile(e.team, u.team) and e.team != Defs.TEAM_WILD and not e.def.get("object", false):
 			out.append(e)
 	return out
 

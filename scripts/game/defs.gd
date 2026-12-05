@@ -6,12 +6,17 @@ const TEAM_PLAYER := 1
 const TEAM_AI := 2
 const TEAM_CREEP := 3
 const TEAM_WILD := 4
+const TEAM_P3 := 5
+const TEAM_P4 := 6
+const PLAYER_TEAMS := [1, 2, 5, 6]
 
 const TEAM_COLORS := {
 	1: Color(0.93, 0.36, 0.62),
 	2: Color(0.28, 0.58, 0.98),
 	3: Color(0.45, 0.30, 0.55),
 	4: Color(0.80, 0.70, 0.50),
+	5: Color(1.0, 0.62, 0.22),
+	6: Color(0.30, 0.85, 0.72),
 }
 
 const RES_NAMES := ["gold", "timber", "stone", "aether"]
@@ -220,13 +225,13 @@ const ITEMS := {
 
 const BIOMES := {
 	"sanctuary": {"name": "Sakuramori Vale", "subtitle": "Cherry-Blossom Ley-Sanctuary",
-		"grass_a": Color(0.36, 0.62, 0.24), "grass_b": Color(0.52, 0.74, 0.30), "dirt": Color(0.55, 0.42, 0.28),
-		"road": Color(0.62, 0.60, 0.56), "rock": Color(0.48, 0.47, 0.50), "accent": Color(1.0, 0.70, 0.84),
+		"grass_a": Color(0.22, 0.42, 0.17), "grass_b": Color(0.40, 0.56, 0.2), "dirt": Color(0.5, 0.36, 0.23),
+		"road": Color(0.5, 0.52, 0.56), "rock": Color(0.48, 0.47, 0.50), "accent": Color(1.0, 0.70, 0.84),
 		"sky_top": Color(0.32, 0.55, 0.88), "sky_horizon": Color(0.85, 0.88, 0.95), "sun": Color(1.0, 0.95, 0.85),
-		"ambient": Color(0.55, 0.58, 0.75), "fog": Color(0.80, 0.86, 0.95), "trees": ["cherry", "cherry", "pine", "maple"],
+		"ambient": Color(0.52, 0.56, 0.78), "fog": Color(0.74, 0.82, 0.95), "trees": ["cherry", "cherry", "pine", "maple"],
 		"particles": "petals", "sun_energy": 1.35},
 	"tundra": {"name": "The Mirrorwaste", "subtitle": "Crystalline Tundra & Astral Mirror-Plains",
-		"grass_a": Color(0.82, 0.88, 0.95), "grass_b": Color(0.94, 0.97, 1.0), "dirt": Color(0.55, 0.62, 0.74),
+		"grass_a": Color(0.62, 0.70, 0.84), "grass_b": Color(0.82, 0.87, 0.96), "dirt": Color(0.55, 0.62, 0.74),
 		"road": Color(0.58, 0.64, 0.74), "rock": Color(0.42, 0.48, 0.62), "accent": Color(0.70, 0.60, 1.0),
 		"sky_top": Color(0.20, 0.24, 0.50), "sky_horizon": Color(0.70, 0.75, 0.95), "sun": Color(0.85, 0.90, 1.0),
 		"ambient": Color(0.55, 0.60, 0.85), "fog": Color(0.78, 0.82, 0.95), "trees": ["snowpine", "snowpine", "icecrystal"],

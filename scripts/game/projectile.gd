@@ -151,7 +151,7 @@ func update(delta: float) -> bool:
 			_splash_at(position, null)
 		return false
 	for e in game.query_entities(Vector2(position.x, position.z), 1.6):
-		if e.alive and e.team != team and e.team != 0:
+		if e.alive and e.team != 0 and game.hostile(e.team, team):
 			var hy: float = e.position.y + 1.0 * e.scale.y
 			if absf(position.y - hy) < 1.4 * maxf(1.0, e.scale.y) + (e.radius if e.is_building else 0.0) * 2.0:
 				_hit(e)

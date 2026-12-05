@@ -46,6 +46,7 @@ var knee_r: Node3D
 var foot_l: Node3D
 var foot_r: Node3D
 var cape: Node3D
+var cape_mat: ShaderMaterial
 var head: Node3D        # quadruped head pivot
 var legs: Array = []    # quadruped legs [fl, fr, bl, br]
 var knees: Array = []
@@ -777,7 +778,20 @@ func _apply_pose(q: PackedFloat32Array, delta: float, bs: float) -> void:
 		var sz := _spring(_cape.y, _cape_v.y, clampf(-_acc.x * 0.02 + _yaw_rate * 0.12, -0.5, 0.5), 7.0, 0.35, delta)
 		_cape = Vector2(sx.x, sz.x)
 		_cape_v = Vector2(sx.y, sz.y)
-		cape.rotation = Vector3(_cape.x, 0.0, _cape.y)
+		_drive_cape(_cape.x, _cape.y, clampf(_speed / 6.0, 0.0, 1.0))
+
+
+## Cape: the shoulder hinge takes a little of the swing; the cloth shader bends the rest progressively
+## toward the hem so it curves and ripples instead of swinging like a board.
+func _drive_cape(back: float, side: float, flutter: float) -> void:
+	cape.rotation = Vector3(-back * 0.25, 0.0, side * 0.3)
+	if cape_mat:
+		var b := Vector2(minf(back * 0.9, 1.05), -side * 0.9)
+		cape_mat.set_shader_parameter("bend", b)
+		cape_mat.set_shader_parameter("flutter", flutter)
+		var o := cape_mat.next_pass as ShaderMaterial
+		o.set_shader_parameter("bend", b)
+		o.set_shader_parameter("flutter", flutter)
 
 
 ## Knee bend that puts the ankle `h` below the hip for a thigh swung `th` radians forward.
@@ -862,7 +876,8 @@ func _apply_pose_dead(q: PackedFloat32Array, bs: float) -> void:
 	foot_l.rotation.x = 0.5
 	foot_r.rotation.x = 0.5
 	if cape:
-		cape.rotation = cape.rotation.lerp(Vector3(0.15, 0, 0), 0.1)
+		_cape = _cape.lerp(Vector2(0.25, 0.0), 0.1)
+		_drive_cape(_cape.x, _cape.y, 0.0)
 	# pivot is the feet (or the knees when crumpling); body thickness keeps it out of the ground
 	var piv_h := 0.42 * absf(q[PY]) if _crumple > 0.0 else 0.0
 	var piv := Vector3(0, piv_h * bs, 0)
