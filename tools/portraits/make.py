@@ -209,7 +209,7 @@ def alpha_of(img):
 
 
 FACE_H = 170     # exported height of the face box (brows to chin) in px; sets every bust's scale
-REF_H = 720      # the dialogue shows a bust at viewport_height * 0.74 / REF_H scale
+REF_H = 720      # the dialogue shows a bust at viewport_height * 0.6 / REF_H scale
 
 
 def stage_export(cid):
@@ -219,6 +219,9 @@ def stage_export(cid):
     pk = picks()[cid]
     base = Image.open(os.path.join(WORK, cid, "e_neutral.png")).convert("RGB")
     alpha = alpha_of(base)
+    # hair or cloak that runs off the painting's sides would end in a hard vertical cut: fade it out
+    ramp = np.clip(np.minimum(np.arange(W), W - 1 - np.arange(W)) / 110.0, 0, 1) ** 1.5
+    alpha = Image.fromarray((np.asarray(alpha, np.float32) * ramp[None, :]).astype(np.uint8))
     a = np.asarray(alpha) > 128
     ys, xs = np.nonzero(a)
     top = max(0, int(ys.min()) - 24)

@@ -86,6 +86,7 @@ func _ready() -> void:
 	box.offset_bottom = -18
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.gui_input.connect(_on_input)
+	box.z_index = 2
 	add_child(box)
 	var inner := Control.new()           # thin inner rule like an illuminated page
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,6 +122,7 @@ func _ready() -> void:
 	ps.content_margin_bottom = 4
 	plate.add_theme_stylebox_override("panel", ps)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.z_index = 2
 	add_child(plate)
 	var nh := HBoxContainer.new()
 	nh.add_theme_constant_override("separation", 10)
@@ -176,7 +178,7 @@ func _tex(path: String) -> Texture2D:
 
 # ------------------------------------------------------------------------------------------ actors
 func _bust_k() -> float:
-	return get_viewport_rect().size.y * 0.74 / REF_H
+	return get_viewport_rect().size.y * 0.6 / REF_H
 
 
 func _make_actor(id: String, side: String) -> Dictionary:
