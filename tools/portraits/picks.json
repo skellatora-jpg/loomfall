@@ -1,0 +1,156 @@
+{
+ "seraphine": {
+  "cand": 0,
+  "facing": "right",
+  "face": [
+   275,
+   315,
+   515,
+   480
+  ],
+  "mouth": [
+   371,
+   437
+  ]
+ },
+ "oren": {
+  "cand": 0,
+  "facing": "left",
+  "face": [
+   286,
+   264,
+   536,
+   474
+  ],
+  "mouth": [
+   396,
+   439
+  ]
+ },
+ "tamsin": {
+  "cand": 0,
+  "facing": "right",
+  "face": [
+   416,
+   320,
+   596,
+   490
+  ],
+  "mouth": [
+   501,
+   469
+  ]
+ },
+ "ilyrael": {
+  "cand": 1,
+  "facing": "left",
+  "face": [
+   326,
+   284,
+   636,
+   534
+  ],
+  "mouth": [
+   466,
+   501
+  ]
+ },
+ "neve": {
+  "cand": 0,
+  "facing": "right",
+  "face": [
+   291,
+   344,
+   596,
+   584
+  ],
+  "mouth": [
+   441,
+   529
+  ]
+ },
+ "vharok": {
+  "cand": 0,
+  "facing": "left",
+  "face": [
+   311,
+   414,
+   496,
+   584
+  ],
+  "mouth": [
+   391,
+   554
+  ]
+ },
+ "kezrith": {
+  "cand": 1,
+  "facing": "right",
+  "face": [
+   380,
+   300,
+   676,
+   590
+  ],
+  "mouth": [
+   546,
+   514
+  ]
+ },
+ "morra": {
+  "cand": 1,
+  "facing": "left",
+  "face": [
+   246,
+   450,
+   536,
+   700
+  ],
+  "mouth": [
+   386,
+   624
+  ]
+ },
+ "skint": {
+  "cand": 0,
+  "facing": "right",
+  "face": [
+   306,
+   424,
+   636,
+   644
+  ],
+  "mouth": [
+   486,
+   594
+  ]
+ },
+ "brunhild": {
+  "cand": 1,
+  "facing": "left",
+  "face": [
+   416,
+   364,
+   686,
+   564
+  ],
+  "mouth": [
+   581,
+   512
+  ]
+ },
+ "dorrik": {
+  "cand": 0,
+  "facing": "left",
+  "face": [
+   196,
+   304,
+   456,
+   534
+  ],
+  "mouth": [
+   326,
+   479
+  ]
+ }
+}
