@@ -152,5 +152,19 @@
    326,
    479
   ]
+ },
+ "grandfather_stone": {
+  "cand": 0,
+  "facing": "right",
+  "face": [
+   130,
+   200,
+   560,
+   540
+  ],
+  "mouth": [
+   326,
+   460
+  ]
  }
 }

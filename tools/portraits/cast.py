@@ -33,9 +33,9 @@ CAST = {
         look="1girl, elf, long pointy ears, young elven woman, lavender bob cut hair, violet eyes, mysterious smile, "
              "dark indigo hooded mage robes lowered hood, lilac silk trim, amethyst earrings, misty magic"),
     "barkhollow": dict(name="Old Barkhollow", title="Elder Treant", facing="left", seed=606,
-        look="treant, ent, humanoid tree spirit, old man face made of oak bark, large kind glowing green eyes, "
-             "big bark nose, long hanging moss beard, bushy leaf eyebrows, crown of leafy branches, bark shoulders, "
-             "front view, looking at viewer, fantasy creature, no humans"),
+        look="treant, no humans, upper body portrait of a wise old tree spirit, wooden humanoid, face carved from oak bark, "
+             "large kind glowing green eyes, big bark nose, long hanging moss beard, leaf eyebrows, small crown of leafy twigs, "
+             "bark shoulders and chest, isolated character, plain white background, no forest, no scenery"),
     "vharok": dict(name="Vharok the Unbound", title="Obsidian Warlord", facing="left", seed=707,
         look="1boy, demon warlord, mature man, ashen red-grey skin, long spiky black hair, large curved black horns, "
              "glowing red eyes with slit pupils, small fangs, menacing, black obsidian spiked plate armor with "
