@@ -1,11 +1,4 @@
 {
- "size": 384,
- "mouth_box": [
-  156,
-  216,
-  228,
-  271
- ],
  "expressions": [
   "neutral",
   "happy",
@@ -19,7 +12,24 @@
  "characters": {
   "seraphine": {
    "name": "Seraphine Valcrest",
-   "title": "Dawnblade Paladin"
+   "title": "Dawnblade Paladin",
+   "size": [
+    751,
+    983
+   ],
+   "face": [
+    193,
+    176,
+    515,
+    497
+   ],
+   "mouth": [
+    246,
+    294,
+    413,
+    461
+   ],
+   "facing": "right"
   },
   "oren": {
    "name": "Archmagister Oren Hale",
@@ -77,5 +87,6 @@
    "name": "Grandfather Stone",
    "title": "Bound Ancestor"
   }
- }
+ },
+ "format": 2
 }

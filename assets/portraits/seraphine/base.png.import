@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2cd8v1ty3e86"
-path="res://.godot/imported/scared_m2.png-caee19664655c3d0d02fd87ce1d02192.ctex"
+uid="uid://cl54k167h1apn"
+path="res://.godot/imported/base.png-a12903e467d720c3fb5b84ea9f19eb90.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/seraphine/scared_m2.png"
-dest_files=["res://.godot/imported/scared_m2.png-caee19664655c3d0d02fd87ce1d02192.ctex"]
+source_file="res://assets/portraits/seraphine/base.png"
+dest_files=["res://.godot/imported/base.png-a12903e467d720c3fb5b84ea9f19eb90.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
