@@ -19,8 +19,8 @@ CAST = {
              "white high collar, deep blue tabard with gold sun emblem, white cape"),
     "oren": dict(name="Archmagister Oren Hale", title="Solar Astronomer", facing="left", seed=202,
         look="1boy, old man, wise elderly archmage, swept back white hair, short neat white beard, round spectacles, "
-             "amber eyes, deep blue scholar robes with gold star embroidery, high collar, brass astrolabe amulet, "
-             "kind face, wrinkles"),
+             "warm amber eyes, deep blue scholar robes with gold star embroidery, high collar, brass astrolabe amulet, "
+             "gentle kind grandfatherly smile, soft relaxed eyebrows, closed mouth, friendly, laugh lines, looking at viewer"),
     "tamsin": dict(name="Tamsin Rook", title="Spellblade Vanguard", facing="right", seed=303,
         look="1girl, young woman spellblade, short messy copper red hair, freckles, green eyes, confident, "
              "dark purple leather armor with teal sash, leather shoulder guard, small cyan crystal earring, "
