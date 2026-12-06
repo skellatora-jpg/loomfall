@@ -95,12 +95,15 @@ class Unit:
 
     # ------------------------------------------------------------------ geometry
     def part(self, seg, region, prim, size, pos=(0, 0, 0), rot=(0, 0, 0), bevel=0.0, sub=0,
-             taper=1.0, seg_n=10, ring=0.3, mirror=False, smooth=True, detail=False):
+             taper=1.0, seg_n=10, ring=0.3, mirror=False, smooth=True, detail=False, pts=None):
         """Add one primitive. size = full extents (x, y, z) in metres, Godot axes.
         prim: box, sph, hemi, cyl, cone, torus, wedge. taper scales the top (+y) of cyl/box.
         mirror=True also places a copy mirrored in x (segment name _l/_r swapped if given).
         detail=True: the part only exists in the high-detail bake source (rivets, slits, emblems):
-        its painted look is baked into the texture, it costs no triangles in game."""
+        its painted look is baked into the texture, it costs no triangles in game.
+        prim "plate": a flat slab whose outline is `pts` [(x, z), ...] (Godot x/z, before scaling by size),
+        thickness size[1] along y: wings, leaves, cape tatters, blades."""
+        self._pts = pts
         self._part(seg, region, prim, size, pos, rot, bevel, sub, taper, seg_n, ring, smooth)["detail"] = detail
         if mirror:
             mseg = seg
@@ -108,6 +111,8 @@ class Unit:
                 mseg = seg[:-2] + "_r"
             elif seg.endswith("_r"):
                 mseg = seg[:-2] + "_l"
+            if pts is not None:
+                self._pts = [(-x, z) for x, z in reversed(pts)]
             self._part(mseg, region, prim, size, (-pos[0], pos[1], pos[2]),
                        (rot[0], -rot[1], -rot[2]), bevel, sub, taper, seg_n, ring, smooth)["detail"] = detail
 
@@ -143,6 +148,17 @@ class Unit:
             for i in range(nu):
                 for j in range(nv):
                     bm.faces.new((verts[i][j], verts[(i + 1) % nu][j], verts[(i + 1) % nu][(j + 1) % nv], verts[i][(j + 1) % nv]))
+        elif prim == "plate":
+            top = [bm.verts.new((x, -z, 0.5)) for x, z in self._pts]
+            bot = [bm.verts.new((x, -z, -0.5)) for x, z in self._pts]
+            n = len(top)
+            bm.faces.new(top)
+            bm.faces.new(list(reversed(bot)))
+            for i in range(n):
+                j = (i + 1) % n
+                bm.faces.new((bot[i], bot[j], top[j], top[i]))
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
         else:
             raise ValueError(prim)
         # local primitive frame: bmesh primitives have their axis on z. Treat local z as Godot y.

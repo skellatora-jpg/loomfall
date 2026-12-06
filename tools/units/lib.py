@@ -345,7 +345,7 @@ def body_stone(u, s, b):
     P("torso", "glow", "sph", (0.16, 0.16, 0.08), (0, 0.42, -0.275 * b), seg_n=8)
     P("torso", "trim", "box", (0.74 * b, 0.07, 0.56 * b), (0, 0.22, 0), bevel=0.02)
     if s["cloth"] is not None:
-        P("pelvis", "cloth", "box", (0.3 * b, 0.4, 0.04), (0, -0.2, -0.25 * b), (0.1, 0, 0), bevel=0.01)
+        P("pelvis", "cloth", "box", (0.2 * b, 0.3, 0.035), (0, -0.16, -0.25 * b), (0.1, 0, 0), bevel=0.01)
     for sx in (-1, 1):
         P("torso", "armor_dk", "box", (0.4 * b, 0.32, 0.42 * b), (sx * 0.36 * b, 0.62, 0), (0, 0, -sx * 0.25), bevel=0.07)
         P("torso", "glow", "box", (0.04, 0.2, 0.04), (sx * 0.4 * b, 0.62, -0.22 * b), detail=True)
@@ -426,15 +426,20 @@ def face(u, s, b, eye_col="eye", glow_eyes=False, wide=1.0, ears=None, brows="ha
 
 
 def hair_mass(u, long=True, bangs=True, region="hair"):
+    """Anime hair: a crown that sits above the skull (so the face stays visible), a fringe of pointed
+    locks of varied length, flowing side locks framing the face and, if long, a back mass of strands."""
     P = u.part
-    P("head", region, "sph", (0.42, 0.36, 0.42), (0, HY + 0.07, 0.03), seg_n=12)
+    P("head", region, "sph", (0.44, 0.3, 0.44), (0, HY + 0.1, 0.03), seg_n=14)                 # crown
+    P("head", region, "sph", (0.42, 0.34, 0.3), (0, HY + 0.02, 0.1), seg_n=12)                  # back of skull
     if bangs:
-        for k, x in enumerate((-0.11, 0.0, 0.11)):
-            P("head", region, "cone", (0.13, 0.2, 0.08), (x, HY + 0.09, -0.16), (pi - 0.25, 0, (k - 1) * 0.25), seg_n=5)
+        for x, ln, rz in ((-0.15, 0.16, 0.45), (-0.08, 0.22, 0.22), (0.0, 0.18, 0.0), (0.08, 0.24, -0.2), (0.15, 0.15, -0.45)):
+            P("head", region, "cone", (0.12, ln, 0.07), (x, HY + 0.17 - ln * 0.5, -0.17), (pi - 0.3, 0, rz), seg_n=4)
+    for sx in (-1, 1):                                                                            # side locks
+        P("head", region, "cone", (0.11, 0.36 if long else 0.24, 0.07), (sx * 0.19, HY - (0.08 if long else 0.02), -0.06),
+          (pi - 0.08, 0, sx * -0.18), seg_n=4)
     if long:
-        P("head", region, "sph", (0.4, 0.62, 0.22), (0, HY - 0.16, 0.16), (0.15, 0, 0), seg_n=10)
-        for sx in (-1, 1):
-            P("head", region, "cone", (0.13, 0.42, 0.1), (sx * 0.17, HY - 0.12, -0.04), (pi, 0, sx * -0.12), seg_n=5)
+        for k, (x, ln) in enumerate(((-0.14, 0.56), (-0.05, 0.66), (0.05, 0.62), (0.14, 0.52))):
+            P("head", region, "cone", (0.17, ln, 0.1), (x, HY - ln * 0.32, 0.17), (pi + 0.18, 0, (k - 1.5) * -0.1), seg_n=5)
 
 
 def head(u, s, b):
@@ -521,7 +526,7 @@ def head(u, s, b):
             if h == "elf_hair":
                 P("head", "glow", "cone", (0.06, 0.16, 0.04), (0, hy + 0.18, -0.2), seg_n=4)
                 for sx in (-1, 1):
-                    P("head", "trim", "cone", (0.05, 0.3, 0.12), (sx * 0.12, hy + 0.3, -0.04), (-0.3, 0, -sx * 0.35), seg_n=4)
+                    P("head", "trim", "cone", (0.05, 0.26, 0.1), (sx * 0.14, hy + 0.24, 0.02), (1.0, 0, -sx * 0.5), seg_n=4)
     elif h == "treant":
         u.color("leaf", c(0.32, 0.62, 0.3), "cloth")
         P("head", "skin", "cyl", (0.42, 0.44, 0.4), (0, hy, 0), taper=0.85, bevel=0.03, seg_n=8)

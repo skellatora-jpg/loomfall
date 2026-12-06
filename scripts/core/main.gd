@@ -308,6 +308,11 @@ func _shot(out: String) -> void:
 			game.rts.focus = Vector3(float(v[0]), 0.0, float(v[1]))
 			game.rts.dist = float(v[2])
 			game.fog.reveal_all()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--line=") and game.director and game.director.dialogue:
+			for i in int(a.substr(7)):       # skip ahead N dialogue lines (portrait review)
+				game.director.dialogue.advance()
+				game.director.dialogue.advance()
 	await get_tree().create_timer(wait).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out)
